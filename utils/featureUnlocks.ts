@@ -25,8 +25,8 @@ export const PROGRESSIVE_FEATURES: Feature[] = [
     name: 'Pattern View',
     description: 'Identify recurring themes in your emotional patterns',
     criteria: {
-      minEntries: 5,
-      minReflectionDepth: 40
+      minEntries: 2,
+      minReflectionDepth: 20
     },
     settingKey: 'motifViewUnlocked'
   },
@@ -35,9 +35,9 @@ export const PROGRESSIVE_FEATURES: Feature[] = [
     name: 'Connection Insights',
     description: 'Understand connections between your emotional experiences over time',
     criteria: {
-      minEntries: 20,
-      minConsistentDays: 7,
-      minGrowthScore: 50
+      minEntries: 5,
+      minConsistentDays: 3,
+      minGrowthScore: 30
     },
     settingKey: 'resonanceModeUnlocked'
   },
@@ -46,9 +46,9 @@ export const PROGRESSIVE_FEATURES: Feature[] = [
     name: 'Advanced Analysis',
     description: 'Access detailed pattern analysis and personalized growth insights',
     criteria: {
-      minEntries: 50,
-      minGrowthScore: 60,
-      minReflectionDepth: 60
+      minEntries: 10,
+      minGrowthScore: 40,
+      minReflectionDepth: 30
     },
     settingKey: 'deeperInsightsUnlocked'
   }

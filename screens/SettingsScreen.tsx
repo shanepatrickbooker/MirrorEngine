@@ -531,7 +531,7 @@ export default function SettingsScreen({ navigation }: any) {
               <View style={styles.optionText}>
                 <Text style={[styles.optionTitle, { color: '#999' }]}>Growth Progress</Text>
                 <Text style={styles.optionDescription}>
-                  Coming soon • Visualize your journey
+                  Visualize your emotional journey over time
                 </Text>
               </View>
             </View>
@@ -780,7 +780,7 @@ export default function SettingsScreen({ navigation }: any) {
                 style={styles.option} 
                 onPress={() => {
                   // Volume slider would go here
-                  Alert.alert('Volume Control', 'Volume slider coming soon');
+                  Alert.alert('Volume Control', 'Volume control is available in your device settings');
                 }}
               >
                 <View style={styles.optionContent}>

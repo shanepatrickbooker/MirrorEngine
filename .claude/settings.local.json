@@ -20,7 +20,8 @@
       "Bash(npx install-expo-modules:*)",
       "Bash(pod deintegrate:*)",
       "Bash(npx react-native:*)",
-      "Bash(ls:*)"
+      "Bash(ls:*)",
+      "Bash(xcodebuild:*)"
     ],
     "deny": []
   }

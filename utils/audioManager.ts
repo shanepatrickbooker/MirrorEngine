@@ -1,6 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
-import { Audio } from 'expo-av';
+import AudioRecorderPlayer, {
+  AVEncoderAudioQualityIOSType,
+  AVEncodingOption,
+  AudioEncoderAndroidType,
+  AudioSourceAndroidType,
+  OutputFormatAndroidType,
+} from 'react-native-audio-recorder-player';
 
 const AUDIO_STORAGE_KEY = 'voice_recordings';
 const MAX_RECORDING_DURATION = 120; // 2 minutes in seconds
@@ -13,39 +19,35 @@ export interface VoiceRecording {
   transcription?: string;
 }
 
-export class AudioRecorder {
-  private recording: Audio.Recording | null = null;
+class AudioRecorder {
+  private audioRecorderPlayer: any;
   private recordingTimer: ReturnType<typeof setInterval> | null = null;
   private startTime: number = 0;
   private recordingPath: string | null = null;
   private onDurationUpdate?: (duration: number) => void;
 
+  constructor() {
+    this.audioRecorderPlayer = new (AudioRecorderPlayer as any)();
+  }
+
   async startRecording(onDurationUpdate?: (duration: number) => void): Promise<string> {
     try {
-      // Request permissions
-      const { status } = await Audio.requestPermissionsAsync();
-      if (status !== 'granted') {
-        throw new Error('Audio recording permissions not granted');
-      }
-
-      // Set audio mode
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: true,
-        playsInSilentModeIOS: true,
-      });
-
       this.onDurationUpdate = onDurationUpdate;
       this.startTime = Date.now();
       
-      // Create and start recording
-      const { recording } = await Audio.Recording.createAsync(
-        Audio.RecordingOptionsPresets.HIGH_QUALITY
-      );
-      this.recording = recording;
-      
-      // Get the URI
-      const uri = recording.getURI();
-      this.recordingPath = uri || `voice_${Date.now()}.m4a`;
+      // Configure recording options
+      const audioSet = {
+        AudioEncoderAndroid: AudioEncoderAndroidType.AAC,
+        AudioSourceAndroid: AudioSourceAndroidType.MIC,
+        AVEncoderAudioQualityKeyIOS: AVEncoderAudioQualityIOSType.high,
+        AVNumberOfChannelsKeyIOS: 2,
+        AVFormatIDKeyIOS: 'aac' as any,
+        OutputFormatAndroid: OutputFormatAndroidType.AAC_ADTS,
+      };
+
+      // Start recording
+      const uri = await this.audioRecorderPlayer.startRecorder(undefined, audioSet);
+      this.recordingPath = uri;
       
       // Start duration timer
       this.recordingTimer = setInterval(() => {
@@ -68,8 +70,6 @@ export class AudioRecorder {
   }
 
   async stopRecording(): Promise<{ path: string; duration: number } | null> {
-    if (!this.recording) return null;
-    
     try {
       // Clear timer
       if (this.recordingTimer) {
@@ -77,40 +77,56 @@ export class AudioRecorder {
         this.recordingTimer = null;
       }
       
-      // Stop and unload the recording
-      await this.recording.stopAndUnloadAsync();
-      
-      // Reset audio mode
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: false,
-      });
-      
+      // Stop recording
+      const result = await this.audioRecorderPlayer.stopRecorder();
       const duration = Math.floor((Date.now() - this.startTime) / 1000);
-      const uri = await this.recording.getURI();
-      const path = uri || this.recordingPath || '';
       
       // Reset state
-      this.recording = null;
-      this.recordingPath = null;
       this.startTime = 0;
       this.onDurationUpdate = undefined;
       
-      console.log('Recording stopped:', path, 'Duration:', duration);
+      console.log('Recording stopped:', result, 'Duration:', duration);
       
-      return { path, duration };
+      return {
+        path: result || '',
+        duration,
+      };
     } catch (error) {
       console.error('Failed to stop recording:', error);
       return null;
     }
   }
 
+  async playRecording(path: string): Promise<void> {
+    try {
+      await this.audioRecorderPlayer.startPlayer(path);
+    } catch (error) {
+      console.error('Failed to play recording:', error);
+      throw error;
+    }
+  }
+
+  async stopPlaying(): Promise<void> {
+    try {
+      await this.audioRecorderPlayer.stopPlayer();
+    } catch (error) {
+      console.error('Failed to stop playing:', error);
+    }
+  }
+
   async deleteRecording(path: string): Promise<void> {
-    // In production, delete the actual audio file
-    console.log('Deleting recording:', path);
+    try {
+      // Note: react-native-audio-recorder-player doesn't have a delete method
+      // The file will be cleaned up by the OS or manually
+      console.log('Recording file should be deleted:', path);
+    } catch (error) {
+      console.error('Failed to delete recording:', error);
+    }
   }
 }
 
-// Save audio recording reference
+export const audioRecorder = new AudioRecorder();
+
 export async function saveAudioRecording(recording: VoiceRecording): Promise<void> {
   try {
     const existingRaw = await AsyncStorage.getItem(AUDIO_STORAGE_KEY);
@@ -120,11 +136,11 @@ export async function saveAudioRecording(recording: VoiceRecording): Promise<voi
     
     await AsyncStorage.setItem(AUDIO_STORAGE_KEY, JSON.stringify(existing));
   } catch (error) {
-    console.error('Error saving audio recording:', error);
+    console.error('Failed to save audio recording:', error);
+    throw new Error('Failed to save audio recording');
   }
 }
 
-// Get audio recording by ID
 export async function getAudioRecording(id: string): Promise<VoiceRecording | null> {
   try {
     const recordingsRaw = await AsyncStorage.getItem(AUDIO_STORAGE_KEY);
@@ -132,72 +148,62 @@ export async function getAudioRecording(id: string): Promise<VoiceRecording | nu
     
     return recordings.find((r: VoiceRecording) => r.id === id) || null;
   } catch (error) {
-    console.error('Error getting audio recording:', error);
+    console.error('Failed to get audio recording:', error);
     return null;
   }
 }
 
-// Delete audio recording
 export async function deleteAudioRecording(id: string): Promise<void> {
   try {
     const recordingsRaw = await AsyncStorage.getItem(AUDIO_STORAGE_KEY);
     const recordings = recordingsRaw ? JSON.parse(recordingsRaw) : [];
     
-    const recording = recordings.find((r: VoiceRecording) => r.id === id);
-    if (recording) {
-      // Delete the actual audio file
-      const recorder = new AudioRecorder();
-      await recorder.deleteRecording(recording.path);
-      
-      // Remove from storage
-      const filtered = recordings.filter((r: VoiceRecording) => r.id !== id);
-      await AsyncStorage.setItem(AUDIO_STORAGE_KEY, JSON.stringify(filtered));
-    }
-  } catch (error) {
-    console.error('Error deleting audio recording:', error);
-  }
-}
-
-// Mock speech-to-text function
-// In production, you would use react-native-voice or platform APIs
-export async function transcribeAudio(path: string): Promise<string> {
-  // Simulate transcription delay
-  await new Promise<void>(resolve => setTimeout(resolve, 2000));
-  
-  // Return mock transcription
-  const mockTranscriptions = [
-    "I'm feeling really overwhelmed today. Work has been incredibly stressful and I don't know how to handle all these deadlines.",
-    "Actually feeling pretty good today. Had a great conversation with a friend and realized I've been making progress.",
-    "Just tired. Really, really tired. I think I need to take better care of myself.",
-    "I noticed I'm getting anxious about the same things again. Maybe there's a pattern here I need to explore.",
-  ];
-  
-  return mockTranscriptions[Math.floor(Math.random() * mockTranscriptions.length)];
-}
-
-// Clean up old recordings (older than 30 days)
-export async function cleanupOldRecordings(): Promise<void> {
-  try {
-    const recordingsRaw = await AsyncStorage.getItem(AUDIO_STORAGE_KEY);
-    const recordings = recordingsRaw ? JSON.parse(recordingsRaw) : [];
-    
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-    
-    const recorder = new AudioRecorder();
-    
-    const filtered = recordings.filter((r: VoiceRecording) => {
-      const recordingDate = new Date(r.date);
-      if (recordingDate < thirtyDaysAgo) {
-        // Delete old audio file
-        recorder.deleteRecording(r.path);
-        return false;
-      }
-      return true;
-    });
+    const filtered = recordings.filter((r: VoiceRecording) => r.id !== id);
     
     await AsyncStorage.setItem(AUDIO_STORAGE_KEY, JSON.stringify(filtered));
   } catch (error) {
-    console.error('Error cleaning up old recordings:', error);
+    console.error('Failed to delete audio recording:', error);
+    throw new Error('Failed to delete audio recording');
+  }
+}
+
+export async function getAllAudioRecordings(): Promise<VoiceRecording[]> {
+  try {
+    const recordingsRaw = await AsyncStorage.getItem(AUDIO_STORAGE_KEY);
+    return recordingsRaw ? JSON.parse(recordingsRaw) : [];
+  } catch (error) {
+    console.error('Failed to get all audio recordings:', error);
+    return [];
+  }
+}
+
+export async function transcribeAudio(path: string): Promise<string> {
+  try {
+    // Note: This is a placeholder for actual transcription
+    // In a real app, you would integrate with a speech-to-text service
+    // like Google Speech-to-Text, AWS Transcribe, or similar
+    console.log('Transcribing audio:', path);
+    
+    // For now, return a placeholder
+    return 'Audio transcription would appear here. This feature requires integration with a speech-to-text service.';
+  } catch (error) {
+    console.error('Failed to transcribe audio:', error);
+    throw new Error('Failed to transcribe audio');
+  }
+}
+
+export async function cleanupOldRecordings(): Promise<void> {
+  try {
+    const recordings = await getAllAudioRecordings();
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    
+    const recentRecordings = recordings.filter((recording: VoiceRecording) => {
+      const recordingDate = new Date(recording.date);
+      return recordingDate > thirtyDaysAgo;
+    });
+    
+    await AsyncStorage.setItem(AUDIO_STORAGE_KEY, JSON.stringify(recentRecordings));
+  } catch (error) {
+    console.error('Failed to cleanup old recordings:', error);
   }
 }

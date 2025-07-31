@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, SafeAreaView } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createStackNavigator } from '@react-navigation/stack';
+import { CommonActions } from '@react-navigation/native';
 
 import WelcomeScreen from './onboarding/WelcomeScreen';
 import WhatBringsYouScreen from './onboarding/WhatBringsYouScreen';
@@ -63,11 +64,8 @@ export default function OnboardingScreen({ navigation }: any) {
       await AsyncStorage.setItem('@MirrorEngine:onboardingState', JSON.stringify(finalState));
       setOnboardingState(finalState);
       
-      // Navigate to main app
-      navigation.reset({
-        index: 0,
-        routes: [{ name: 'MainTabs' }],
-      });
+      // The RootNavigator will automatically detect completed onboarding and switch to MainTabs
+      // No need to navigate manually - just save the state
     } catch (error) {
       console.log('Error completing onboarding:', error);
     }

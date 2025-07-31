@@ -25,7 +25,9 @@ export const DISCOVERY_HINTS = {
   advanced_analysis: "The deeper you go, the more patterns reveal themselves",
   connection_insights: "Theme relationships often point to your core growth areas",
   progress_metrics: "Growth isn't linear - these patterns show your unique journey",
-  settings_exploration: "There's more here if you're curious about customizing your experience"
+  settings_exploration: "There's more here if you're curious about customizing your experience",
+  body_mapping: "Body mapping is always optional - trust your way",
+  parts_recognition: "Parts help you notice different voices within"
 };
 
 export async function getDiscoveryState(): Promise<DiscoveryState> {

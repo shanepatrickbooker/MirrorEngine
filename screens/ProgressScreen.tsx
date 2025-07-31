@@ -15,7 +15,7 @@ import { getOnboardingState, getOnboardingMessage } from '../utils/onboardingMan
 
 const CHECKINS_KEY = 'checkins';
 
-const ProgressScreen: React.FC = () => {
+const ProgressScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const [activeTab, setActiveTab] = useState<'practice' | 'growth'>('practice');
   const [loading, setLoading] = useState(true);
   const [totalCheckins, setTotalCheckins] = useState(0);
@@ -573,6 +573,27 @@ const ProgressScreen: React.FC = () => {
             )}
           </>
         )}
+
+        {/* Body Map History Button */}
+        <Animatable.View animation="fadeInUp" delay={600} style={styles.card}>
+          <TouchableOpacity
+            style={styles.bodyMapHistoryButton}
+            onPress={() => navigation.navigate('BodyMapHistory')}
+          >
+            <View style={styles.bodyMapHistoryContent}>
+              <View style={styles.bodyMapHistoryIcon}>
+                <Text style={styles.bodyMapHistoryEmoji}>🫀</Text>
+              </View>
+              <View style={styles.bodyMapHistoryText}>
+                <Text style={styles.bodyMapHistoryTitle}>Body Map History</Text>
+                <Text style={styles.bodyMapHistorySubtitle}>
+                  View your body awareness patterns over time
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color="#ccc" />
+            </View>
+          </TouchableOpacity>
+        </Animatable.View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -1043,6 +1064,47 @@ const styles = StyleSheet.create({
   phraseAnchorDate: {
     fontSize: 12,
     color: '#999',
+  },
+  
+  // Body Map History Button Styles
+  bodyMapHistoryButton: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  bodyMapHistoryContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  bodyMapHistoryIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#f0f8ff',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 16,
+  },
+  bodyMapHistoryEmoji: {
+    fontSize: 24,
+  },
+  bodyMapHistoryText: {
+    flex: 1,
+  },
+  bodyMapHistoryTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 4,
+  },
+  bodyMapHistorySubtitle: {
+    fontSize: 14,
+    color: '#666',
   },
 });
 

@@ -1,49 +1,43 @@
 import UIKit
 import React
 import React_RCTAppDelegate
-import ReactAppDependencyProvider
+import ExpoModulesCore
 
 @main
-class AppDelegate: UIResponder, UIApplicationDelegate {
-  var window: UIWindow?
-
-  var reactNativeDelegate: ReactNativeDelegate?
-  var reactNativeFactory: RCTReactNativeFactory?
-
-  func application(
+class AppDelegate: RCTAppDelegate {
+  override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
   ) -> Bool {
-    let delegate = ReactNativeDelegate()
-    let factory = RCTReactNativeFactory(delegate: delegate)
-    delegate.dependencyProvider = RCTAppDependencyProvider()
-
-    reactNativeDelegate = delegate
-    reactNativeFactory = factory
-
-    window = UIWindow(frame: UIScreen.main.bounds)
-
-    factory.startReactNative(
-      withModuleName: "MirrorEngine",
-      in: window,
-      launchOptions: launchOptions
-    )
-
-    super.application(application, didFinishLaunchingWithOptions: launchOptions)
-    return true
+    let result = super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    
+    // Initialize Expo modules
+    
+    return result
   }
-}
 
-class ReactNativeDelegate: RCTDefaultReactNativeFactoryDelegate {
+  override var moduleName: String? {
+    get {
+      return "OWNLY"
+    }
+    set {
+      // This is a computed property, so we don't need to store the value
+    }
+  }
+
   override func sourceURL(for bridge: RCTBridge) -> URL? {
-    self.bundleURL()
+#if DEBUG
+    return RCTBundleURLProvider.sharedSettings().jsBundleURL(forBundleRoot: "index")
+#else
+    return Bundle.main.url(forResource: "main", withExtension: "jsbundle")
+#endif
   }
 
   override func bundleURL() -> URL? {
 #if DEBUG
-    RCTBundleURLProvider.sharedSettings().jsBundleURL(forBundleRoot: "index")
+    return RCTBundleURLProvider.sharedSettings().jsBundleURL(forBundleRoot: "index")
 #else
-    Bundle.main.url(forResource: "main", withExtension: "jsbundle")
+    return Bundle.main.url(forResource: "main", withExtension: "jsbundle")
 #endif
   }
 }

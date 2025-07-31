@@ -23,11 +23,20 @@ import AdvancedAnalysisScreen from './screens/AdvancedAnalysisScreen';
 import QuarterlyReviewScreen from './screens/QuarterlyReviewScreen';
 import QuarterlySummaryScreen from './screens/QuarterlySummaryScreen';
 import MemoryVaultScreen from './screens/MemoryVaultScreen';
+import BodyMapHistoryScreen from './screens/BodyMapHistoryScreen';
 import OnboardingScreen from './screens/OnboardingScreen';
 
 // Import voice components
 import VoiceRecorder from './components/VoiceRecorder';
 import VoiceOptionsModal from './components/VoiceOptionsModal';
+
+// Import body mapping components
+import BodyMapScreen from './components/BodyMapScreen';
+import { saveBodyMap, BodyMap } from './utils/bodyMapManager';
+
+// Import parts components
+import PartSelector from './components/PartSelector';
+import { initializeParts, shouldShowPartsFeature } from './utils/partsManager';
 
 // Import shared utils
 import { generatePersonalizedRecommendation, detectThemesByMood, extractPhrases } from './utils/recommendations';
@@ -184,6 +193,10 @@ function RootNavigator() {
 
   useEffect(() => {
     checkOnboardingStatus();
+    
+    // Listen for changes to onboarding state
+    const interval = setInterval(checkOnboardingStatus, 1000);
+    return () => clearInterval(interval);
   }, []);
 
   const checkOnboardingStatus = async () => {
@@ -212,22 +225,78 @@ function RootNavigator() {
   }
 
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator 
+      screenOptions={({ route }) => ({
+        headerShown: route.name !== 'MainTabs' && route.name !== 'Onboarding',
+        headerStyle: {
+          backgroundColor: '#fff',
+          elevation: 0,
+          shadowOpacity: 0,
+        },
+        headerTintColor: '#333',
+        headerTitleStyle: {
+          fontWeight: '600',
+          fontSize: 18,
+        },
+        headerBackTitle: 'Back',
+      })}
+    >
       {!hasCompletedOnboarding ? (
         <Stack.Screen name="Onboarding" component={OnboardingScreen} />
       ) : (
         <>
           <Stack.Screen name="MainTabs" component={MainTabs} />
           <Stack.Screen name="Onboarding" component={OnboardingScreen} />
-          <Stack.Screen name="EntryDetail" component={EntryDetailScreen} />
-          <Stack.Screen name="ThemeDetail" component={ThemeDetailScreen} />
-          <Stack.Screen name="CheckinConfirmation" component={CheckinConfirmationScreen} />
-          <Stack.Screen name="PatternView" component={PatternViewScreen} />
-          <Stack.Screen name="ConnectionInsights" component={ConnectionInsightsScreen} />
-          <Stack.Screen name="AdvancedAnalysis" component={AdvancedAnalysisScreen} />
-          <Stack.Screen name="QuarterlyReview" component={QuarterlyReviewScreen} />
-          <Stack.Screen name="QuarterlySummary" component={QuarterlySummaryScreen} />
-          <Stack.Screen name="MemoryVault" component={MemoryVaultScreen} />
+          <Stack.Screen 
+            name="EntryDetail" 
+            component={EntryDetailScreen}
+            options={{ title: 'Entry Details' }}
+          />
+          <Stack.Screen 
+            name="ThemeDetail" 
+            component={ThemeDetailScreen}
+            options={{ title: 'Theme Analysis' }}
+          />
+          <Stack.Screen 
+            name="CheckinConfirmation" 
+            component={CheckinConfirmationScreen}
+            options={{ title: 'Check-in Complete' }}
+          />
+          <Stack.Screen 
+            name="PatternView" 
+            component={PatternViewScreen}
+            options={{ title: 'Patterns' }}
+          />
+          <Stack.Screen 
+            name="ConnectionInsights" 
+            component={ConnectionInsightsScreen}
+            options={{ title: 'Connection Insights' }}
+          />
+          <Stack.Screen 
+            name="AdvancedAnalysis" 
+            component={AdvancedAnalysisScreen}
+            options={{ title: 'Advanced Analysis' }}
+          />
+          <Stack.Screen 
+            name="QuarterlyReview" 
+            component={QuarterlyReviewScreen}
+            options={{ title: 'Quarterly Review' }}
+          />
+          <Stack.Screen 
+            name="QuarterlySummary" 
+            component={QuarterlySummaryScreen}
+            options={{ title: 'Review Summary' }}
+          />
+          <Stack.Screen 
+            name="MemoryVault" 
+            component={MemoryVaultScreen}
+            options={{ title: 'Memory Vault' }}
+          />
+          <Stack.Screen 
+            name="BodyMapHistory" 
+            component={BodyMapHistoryScreen}
+            options={{ title: 'Body Map History' }}
+          />
         </>
       )}
     </Stack.Navigator>
@@ -292,6 +361,14 @@ export function CheckinFlow() {
   
   // TEMPORARILY DISABLED: Audio recorder instance
   // const audioRecorder = useRef(new AudioRecorder()).current;
+
+  // Body mapping states
+  const [showBodyMap, setShowBodyMap] = useState(false);
+  const [currentEntryId, setCurrentEntryId] = useState<string | null>(null);
+
+  // Parts states
+  const [showPartSelector, setShowPartSelector] = useState(false);
+  const [showPartsFeature, setShowPartsFeature] = useState(false);
 
   // Helper to extract topic from entry
   function extractTopic(entry: any): string {
@@ -376,6 +453,11 @@ export function CheckinFlow() {
         setShowRestModeHint(restModeHintShouldShow);
         setShowInsightHint(insightHintShouldShow);
       }
+
+      // Initialize parts system and check if feature should be shown
+      await initializeParts();
+      const shouldShowParts = await shouldShowPartsFeature();
+      setShowPartsFeature(shouldShowParts);
     };
     loadData();
   }, [saved]);
@@ -488,6 +570,68 @@ export function CheckinFlow() {
     handleStartRecording();
   };
 
+  // Body mapping handlers
+  const handleBodyMapPress = () => {
+    if (currentEntryId) {
+      setShowBodyMap(true);
+      // Record body mapping usage for discovery hints
+      recordFeatureUsage('body_mapping');
+    }
+  };
+
+  const handleBodyMapSave = async (bodyMap: BodyMap) => {
+    try {
+      await saveBodyMap(bodyMap);
+      Alert.alert('🫀 Body Map Saved', 'Your body awareness has been recorded.');
+    } catch (error) {
+      console.error('Failed to save body map:', error);
+      // Don't show error to user - body mapping is optional
+    }
+  };
+
+  const handleBodyMapClose = () => {
+    setShowBodyMap(false);
+  };
+
+  // Parts handlers
+  const handlePartSelectorPress = () => {
+    if (currentEntryId) {
+      setShowPartSelector(true);
+      // Record parts usage for discovery hints
+      recordFeatureUsage('parts_recognition');
+    }
+  };
+
+  const handlePartSelect = async (partId: string | null) => {
+    if (partId && currentEntryId) {
+      try {
+        // Update the check-in entry with the part ID
+        const checkinsRaw = await AsyncStorage.getItem(CHECKINS_KEY);
+        const checkins = checkinsRaw ? JSON.parse(checkinsRaw) : [];
+        
+        const updatedCheckins = checkins.map((checkin: any) => {
+          if (checkin.id === currentEntryId) {
+            return { ...checkin, partId };
+          }
+          return checkin;
+        });
+        
+        await AsyncStorage.setItem(CHECKINS_KEY, JSON.stringify(updatedCheckins));
+        
+        if (partId) {
+          Alert.alert('🎭 Part Tagged', 'Your reflection has been tagged with this part.');
+        }
+      } catch (error) {
+        console.error('Failed to update check-in with part:', error);
+        // Don't show error to user - parts are optional
+      }
+    }
+  };
+
+  const handlePartSelectorClose = () => {
+    setShowPartSelector(false);
+  };
+
   // Save check-in (always add, never overwrite)
   const handleSave = async (voiceId?: string) => {
     const combinedText = `${reflection} ${thoughts}`.trim();
@@ -572,7 +716,10 @@ export function CheckinFlow() {
     const currentQuarterReview = quarterlyReviews[quarterlyReviews.length - 1];
     const currentQuarter = Math.floor((now.getMonth() / 3)) + 1;
     
+    const entryId = `entry_${nowStr}_${Math.random().toString(36).substr(2, 9)}`;
+    
     const newCheckin = {
+      id: entryId,
       date: nowStr,
       mood: selectedMood,
       hour: now.getHours(),
@@ -625,7 +772,7 @@ export function CheckinFlow() {
       const message = getMilestoneMessage(milestone);
       if (message) {
         setShowMilestone(message);
-        setTimeout(() => setShowMilestone(null), 5000);
+        setTimeout(() => setShowMilestone(null), 15000); // Extended to 15 seconds
       }
     }
     
@@ -665,7 +812,11 @@ export function CheckinFlow() {
     setShowReflection(false);
     setInsightPrompt(null);
     setSaved(true);
-    setTimeout(() => setSaved(false), 5000); // Extended to 5 seconds to give more time for star option
+    setCurrentEntryId(entryId); // Set entry ID for body mapping
+    setTimeout(() => {
+      setSaved(false);
+      setCurrentEntryId(null); // Clear entry ID when saved state is cleared
+    }, 15000); // Extended to 15 seconds to give more time for interactions
     
     // Reset voice states
     setAudioPath(null);
@@ -966,7 +1117,7 @@ export function CheckinFlow() {
           >
             <Text style={styles.savedText}>Check-in saved!</Text>
             
-            {/* Star option after saving */}
+            {/* Options after saving */}
             <View style={styles.afterSaveOptions}>
               <TouchableOpacity
                 style={styles.starAfterSaveButton}
@@ -989,6 +1140,22 @@ export function CheckinFlow() {
               >
                 <Text style={styles.starAfterSaveText}>⭐ Save to Memory Vault</Text>
               </TouchableOpacity>
+              
+              <TouchableOpacity
+                style={styles.bodyMapAfterSaveButton}
+                onPress={handleBodyMapPress}
+              >
+                <Text style={styles.bodyMapAfterSaveText}>🫀 Body Map</Text>
+              </TouchableOpacity>
+
+              {showPartsFeature && !isRestMode && (
+                <TouchableOpacity
+                  style={styles.partsAfterSaveButton}
+                  onPress={handlePartSelectorPress}
+                >
+                  <Text style={styles.partsAfterSaveText}>🎭 Tag Part</Text>
+                </TouchableOpacity>
+              )}
             </View>
             
             {showOnboardingPrompt && showOnboardingPrompt.promptType === 'day0_complete' && (
@@ -1376,6 +1543,21 @@ export function CheckinFlow() {
           onClose={() => setShowVoiceOptions(false)}
           isRestMode={isRestMode}
         />
+
+        {/* Body Map Screen */}
+        <BodyMapScreen
+          visible={showBodyMap}
+          onClose={handleBodyMapClose}
+          onSave={handleBodyMapSave}
+          entryId={currentEntryId || ''}
+        />
+
+        {/* Part Selector */}
+        <PartSelector
+          visible={showPartSelector}
+          onSelect={handlePartSelect}
+          onClose={handlePartSelectorClose}
+        />
         </ScrollView>
       </TouchableWithoutFeedback>
     </KeyboardAvoidingView>
@@ -1725,6 +1907,36 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: '#8B4513',
+  },
+  bodyMapAfterSaveButton: {
+    backgroundColor: '#E8F4FD',
+    borderRadius: 8,
+    padding: 12,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#D1E7DD',
+    minWidth: 200,
+    marginTop: 8,
+  },
+  bodyMapAfterSaveText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#339966',
+  },
+  partsAfterSaveButton: {
+    backgroundColor: '#FFF3E0',
+    borderRadius: 8,
+    padding: 12,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#FFE0B2',
+    minWidth: 200,
+    marginTop: 8,
+  },
+  partsAfterSaveText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#E65100',
   },
   checkinTime: {
     width: 60,

@@ -1,4 +1,16 @@
 {
-  "name": "MirrorEngine",
-  "displayName": "OWNLY"
+  "name": "OWNLY",
+  "displayName": "OWNLY",
+  "expo": {
+    "name": "OWNLY",
+    "slug": "mirror-engine",
+    "version": "1.0.0",
+    "platforms": ["ios", "android"],
+    "ios": {
+      "bundleIdentifier": "com.mirrorengine"
+    },
+    "android": {
+      "package": "com.mirrorengine"
+    }
+  }
 }
