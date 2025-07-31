@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>OWNLY Icon Generator</title>
+</head>
+<body>
+    <canvas id="iconCanvas" width="1024" height="1024"></canvas>
+    <script>
+        const canvas = document.getElementById('iconCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Create gradient background
+        const bgGradient = ctx.createLinearGradient(0, 0, 1024, 1024);
+        bgGradient.addColorStop(0, '#E8F5E8');
+        bgGradient.addColorStop(1, '#C8E6C9');
+        
+        // Fill background
+        ctx.fillStyle = bgGradient;
+        ctx.fillRect(0, 0, 1024, 1024);
+        
+        // Create leaf shape
+        ctx.beginPath();
+        ctx.moveTo(512, 200);
+        ctx.quadraticCurveTo(350, 300, 350, 450);
+        ctx.quadraticCurveTo(350, 600, 400, 700);
+        ctx.quadraticCurveTo(512, 800, 512, 800);
+        ctx.quadraticCurveTo(624, 700, 674, 450);
+        ctx.quadraticCurveTo(674, 300, 512, 200);
+        ctx.closePath();
+        
+        // Fill leaf with gradient
+        const leafGradient = ctx.createLinearGradient(0, 0, 1024, 1024);
+        leafGradient.addColorStop(0, '#4CAF50');
+        leafGradient.addColorStop(1, '#2E7D32');
+        ctx.fillStyle = leafGradient;
+        ctx.fill();
+        
+        // Add leaf vein
+        ctx.beginPath();
+        ctx.moveTo(512, 200);
+        ctx.lineTo(512, 800);
+        ctx.strokeStyle = '#2E7D32';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        
+        // Add center dot representing mindfulness
+        ctx.beginPath();
+        ctx.arc(512, 500, 20, 0, 2 * Math.PI);
+        ctx.fillStyle = '#2E7D32';
+        ctx.fill();
+        
+        // Add small accent leaves
+        ctx.beginPath();
+        ctx.ellipse(450, 350, 40, 25, 0, 0, 2 * Math.PI);
+        ctx.fillStyle = '#4CAF50';
+        ctx.globalAlpha = 0.8;
+        ctx.fill();
+        
+        ctx.beginPath();
+        ctx.ellipse(574, 350, 40, 25, 0, 0, 2 * Math.PI);
+        ctx.fill();
+        
+        ctx.beginPath();
+        ctx.ellipse(450, 650, 40, 25, 0, 0, 2 * Math.PI);
+        ctx.fill();
+        
+        ctx.beginPath();
+        ctx.ellipse(574, 650, 40, 25, 0, 0, 2 * Math.PI);
+        ctx.fill();
+        
+        ctx.globalAlpha = 1.0;
+        
+        // Convert to data URL and download
+        const dataURL = canvas.toDataURL('image/png');
+        const link = document.createElement('a');
+        link.download = 'ownly-icon-1024.png';
+        link.href = dataURL;
+        link.click();
+        
+        console.log('OWNLY icon generated! Check your downloads folder.');
+    </script>
+</body>
+</html> 

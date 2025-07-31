@@ -1,0 +1,10 @@
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:66AA7315-1634-4780-AF65-80320586167D, OS:18.5, name:iPhone 16 Pro Max }
+{ platform:iOS Simulator, arch:x86_64, id:66AA7315-1634-4780-AF65-80320586167D, OS:18.5, name:iPhone 16 Pro Max }
+** BUILD FAILED **
+
+
+The following build commands failed:
+	CompileC /Users/shanebooker/Library/Developer/Xcode/DerivedData/MirrorEngine-azslynjlngijrmdrgdrifzosezvm/Build/Intermediates.noindex/Pods.build/Debug-iphonesimulator/RNDateTimePicker.build/Objects-normal/arm64/RNDateTimePickerShadowView.o /Users/shanebooker/MirrorEngine/node_modules/@react-native-community/datetimepicker/ios/RNDateTimePickerShadowView.m normal arm64 objective-c com.apple.compilers.llvm.clang.1_0.compiler (in target 'RNDateTimePicker' from project 'Pods')
+	Building workspace MirrorEngine with scheme MirrorEngine and configuration Debug
+(2 failures)

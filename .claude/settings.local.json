@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pod install:*)",
+      "Bash(npm install:*)",
+      "Bash(npx tsc:*)",
+      "Bash(npm run ios:*)",
+      "Bash(npm start)",
+      "Bash(xcodebuild clean:*)",
+      "Bash(npx react-native run-ios:*)",
+      "mcp__ide__getDiagnostics",
+      "Bash(rm:*)",
+      "Bash(pkill:*)",
+      "Bash(true)",
+      "Bash(npx react-native start:*)",
+      "Bash(tsc --version)",
+      "Bash(npm uninstall:*)",
+      "Bash(touch:*)",
+      "Bash(npm run:*)",
+      "Bash(npx install-expo-modules:*)",
+      "Bash(pod deintegrate:*)",
+      "Bash(npx react-native:*)",
+      "Bash(ls:*)"
+    ],
+    "deny": []
+  }
+}
