@@ -43,30 +43,46 @@ export default function EnergyTopologyScreen({ route }: EnergyTopologyScreenProp
   const [timeRange, setTimeRange] = useState<'week' | 'month' | 'year'>('month');
   const [isLoading, setIsLoading] = useState(true);
 
-  // Mood to energy score mapping
+  // Redesigned energy scoring system - more meaningful and intuitive
   const moodEnergyMap: { [key: string]: number } = {
-    excited: 9,
-    happy: 8,
-    content: 7,
-    calm: 6,
-    neutral: 5,
-    anxious: 4,
-    sad: 3,
-    tired: 2,
-    exhausted: 1,
+    // High Energy (7-10): Peak performance and positive states
+    excited: 9.5,    // Very high energy, enthusiasm
+    happy: 8.5,      // High energy, positive mood
+    grateful: 8.0,   // High energy, contentment
+    
+    // Moderate Energy (4-6.9): Balanced, functional states
+    calm: 6.5,       // Moderate energy, peaceful
+    content: 6.0,    // Moderate energy, satisfied
+    neutral: 5.0,    // Baseline energy, normal functioning
+    
+    // Low Energy (1-3.9): Challenging or depleted states
+    tired: 3.5,      // Low energy, needs rest
+    sad: 3.0,        // Low energy, emotional depletion
+    anxious: 2.5,    // Low energy, mental drain
+    stressed: 2.0,   // Very low energy, overwhelmed
+    angry: 1.5,      // Very low energy, emotional drain
+    overwhelmed: 1.0 // Extremely low energy, burnout
   };
 
-  // Mood to color mapping
+  // Enhanced color mapping with better visual hierarchy
   const moodColorMap: { [key: string]: string } = {
-    excited: '#FF6B6B',
-    happy: '#4ECDC4',
-    content: '#45B7D1',
-    calm: '#96CEB4',
-    neutral: '#FFEAA7',
-    anxious: '#DDA0DD',
-    sad: '#6C5CE7',
-    tired: '#A8E6CF',
-    exhausted: '#FF8B94',
+    // High Energy - Warm, vibrant colors
+    excited: '#FF6B6B',    // Bright coral
+    happy: '#4ECDC4',      // Bright teal
+    grateful: '#45B7D1',   // Bright blue
+    
+    // Moderate Energy - Balanced, calming colors
+    calm: '#96CEB4',       // Soft green
+    content: '#FFEAA7',    // Soft yellow
+    neutral: '#DDA0DD',    // Soft purple
+    
+    // Low Energy - Cool, muted colors
+    tired: '#A8E6CF',      // Muted green
+    sad: '#6C5CE7',        // Deep purple
+    anxious: '#FF8B94',    // Muted red
+    stressed: '#FDCB6E',   // Muted orange
+    angry: '#E17055',      // Muted red-orange
+    overwhelmed: '#B2BEC3' // Muted gray
   };
 
   useEffect(() => {
@@ -132,24 +148,32 @@ export default function EnergyTopologyScreen({ route }: EnergyTopologyScreenProp
         const dayCheckins = dailyData[dateKey] || [];
         
         if (dayCheckins.length > 0) {
-          // Calculate energy score
+          // Enhanced energy calculation with multiple factors
           const moodScores = dayCheckins.map((c: any) => moodEnergyMap[c.mood] || 5);
           const avgMoodScore = moodScores.reduce((a: number, b: number) => a + b, 0) / moodScores.length;
           
-          const checkinFrequency = Math.min(dayCheckins.length / 3, 1); // Normalize to 0-1
+          // Check-in frequency bonus (more check-ins = higher engagement)
+          const checkinFrequency = Math.min(dayCheckins.length / 2, 1); // Normalize to 0-1
+          const frequencyBonus = checkinFrequency * 0.5; // Up to 0.5 bonus
+          
+          // Reflection depth bonus (longer reflections = more engagement)
           const reflectionLength = dayCheckins.reduce((total: number, c: any) => {
             return total + (c.reflection?.length || 0);
           }, 0) / Math.max(dayCheckins.length, 1);
-          const reflectionScore = Math.min(reflectionLength / 500, 1); // Normalize to 0-1
+          const reflectionBonus = Math.min(reflectionLength / 200, 0.3); // Up to 0.3 bonus
           
-          // Time of day bonus (morning/evening check-ins get bonus)
+          // Time of day bonus (morning check-ins get bonus, evening gets small bonus)
           const timeBonus = dayCheckins.some((c: any) => {
             const hour = new Date(c.date).getHours();
             return hour >= 6 && hour <= 10; // Morning check-ins
+          }) ? 0.4 : dayCheckins.some((c: any) => {
+            const hour = new Date(c.date).getHours();
+            return hour >= 18 && hour <= 22; // Evening check-ins
           }) ? 0.2 : 0;
           
+          // Calculate final energy score with meaningful weighting
           const energyScore = Math.min(
-            (avgMoodScore * 0.4 + checkinFrequency * 0.3 + reflectionScore * 0.2 + timeBonus) * 10,
+            (avgMoodScore * 0.6 + frequencyBonus + reflectionBonus + timeBonus),
             10
           );
           
@@ -173,7 +197,7 @@ export default function EnergyTopologyScreen({ route }: EnergyTopologyScreenProp
             dailyCheckins: dayCheckins, // Store daily check-ins
           });
         } else {
-          // No check-ins for this day - but still show it if we have data
+          // No check-ins for this day - show as no data
           energyDataPoints.push({
             date: dateKey,
             energyScore: 0,
@@ -371,25 +395,42 @@ export default function EnergyTopologyScreen({ route }: EnergyTopologyScreenProp
                 </Svg>
               </View>
 
-              {/* Legend */}
-              <View style={styles.legend}>
+              {/* Energy Levels Legend */}
+              <Animatable.View animation="fadeInUp" delay={600} style={styles.legendCard}>
                 <Text style={styles.legendTitle}>Energy Levels</Text>
-                <View style={styles.legendItems}>
-                  {[
-                    { level: 'Peak Energy', color: '#FF6B6B', range: '8-10' },
-                    { level: 'High Energy', color: '#4ECDC4', range: '6-7.9' },
-                    { level: 'Moderate Energy', color: '#45B7D1', range: '4-5.9' },
-                    { level: 'Low Energy', color: '#96CEB4', range: '2-3.9' },
-                    { level: 'No Data', color: '#E0E0E0', range: '0-1.9' },
-                  ].map((item, index) => (
-                    <View key={index} style={styles.legendItem}>
-                      <View style={[styles.legendColor, { backgroundColor: item.color }]} />
-                      <Text style={styles.legendText}>{item.level}</Text>
-                      <Text style={styles.legendRange}>({item.range})</Text>
-                    </View>
-                  ))}
+                <View style={styles.legendGrid}>
+                  <View style={styles.legendItem}>
+                    <View style={[styles.legendColor, { backgroundColor: '#FF6B6B' }]} />
+                    <Text style={styles.legendText}>Peak Energy</Text>
+                    <Text style={styles.legendScore}>8-10</Text>
+                    <Text style={styles.legendDesc}>High performance, enthusiasm</Text>
+                  </View>
+                  <View style={styles.legendItem}>
+                    <View style={[styles.legendColor, { backgroundColor: '#4ECDC4' }]} />
+                    <Text style={styles.legendText}>High Energy</Text>
+                    <Text style={styles.legendScore}>6-7.9</Text>
+                    <Text style={styles.legendDesc}>Positive, productive</Text>
+                  </View>
+                  <View style={styles.legendItem}>
+                    <View style={[styles.legendColor, { backgroundColor: '#96CEB4' }]} />
+                    <Text style={styles.legendText}>Moderate Energy</Text>
+                    <Text style={styles.legendScore}>4-5.9</Text>
+                    <Text style={styles.legendDesc}>Balanced, functional</Text>
+                  </View>
+                  <View style={styles.legendItem}>
+                    <View style={[styles.legendColor, { backgroundColor: '#6C5CE7' }]} />
+                    <Text style={styles.legendText}>Low Energy</Text>
+                    <Text style={styles.legendScore}>2-3.9</Text>
+                    <Text style={styles.legendDesc}>Challenging, needs support</Text>
+                  </View>
+                  <View style={styles.legendItem}>
+                    <View style={[styles.legendColor, { backgroundColor: '#E0E0E0' }]} />
+                    <Text style={styles.legendText}>No Data</Text>
+                    <Text style={styles.legendScore}>0-1.9</Text>
+                    <Text style={styles.legendDesc}>No check-ins recorded</Text>
+                  </View>
                 </View>
-              </View>
+              </Animatable.View>
 
               {/* Selected Point Details */}
               {selectedPoint && (
@@ -639,24 +680,50 @@ const styles = StyleSheet.create({
   legendItems: {
     gap: 12,
   },
-  legendItem: {
+  legendCard: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 20,
+    marginBottom: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  legendGrid: {
     flexDirection: 'row',
+    justifyContent: 'space-around',
+    flexWrap: 'wrap',
+    gap: 15,
+  },
+  legendItem: {
     alignItems: 'center',
+    width: '30%', // Adjust as needed for grid layout
   },
   legendColor: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    marginRight: 12,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    marginBottom: 8,
   },
   legendText: {
     fontSize: 14,
+    fontWeight: '600',
     color: '#333',
-    flex: 1,
+    textAlign: 'center',
+    marginBottom: 5,
   },
-  legendRange: {
+  legendScore: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#667eea',
+    marginBottom: 5,
+  },
+  legendDesc: {
     fontSize: 12,
     color: '#666',
+    textAlign: 'center',
   },
   detailCard: {
     backgroundColor: '#fff',

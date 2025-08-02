@@ -47,20 +47,24 @@ const generateTestData = async () => {
         
         checkinDate.setHours(hour, Math.floor(Math.random() * 60), 0, 0);
         
-        // Create more varied mood patterns
+        // Create more varied mood patterns with realistic energy progression
         let mood;
         if (i < 7) {
-          // First week: mostly positive
-          mood = moods[Math.floor(Math.random() * 4)]; // happy, calm, excited, grateful
+          // First week: Building momentum (mostly positive with some challenges)
+          const week1Moods = ['happy', 'excited', 'grateful', 'calm', 'tired', 'stressed', 'happy'];
+          mood = week1Moods[i] || 'happy';
         } else if (i < 14) {
-          // Second week: mixed
-          mood = moods[Math.floor(Math.random() * moods.length)];
+          // Second week: Peak performance (high energy, positive states)
+          const week2Moods = ['excited', 'happy', 'grateful', 'excited', 'happy', 'calm', 'excited'];
+          mood = week2Moods[i - 7] || 'happy';
         } else if (i < 21) {
-          // Third week: some challenges
-          mood = moods[Math.floor(Math.random() * 6) + 2]; // stressed, sad, anxious, tired, angry, overwhelmed
+          // Third week: Challenges and stress (mixed, some low energy)
+          const week3Moods = ['stressed', 'anxious', 'tired', 'sad', 'overwhelmed', 'angry', 'tired'];
+          mood = week3Moods[i - 14] || 'stressed';
         } else {
-          // Fourth week: recovery
-          mood = moods[Math.floor(Math.random() * 5)]; // happy, calm, grateful, excited, tired
+          // Fourth week: Recovery and growth (improving energy)
+          const week4Moods = ['calm', 'grateful', 'happy', 'excited', 'calm', 'happy', 'grateful'];
+          mood = week4Moods[i - 21] || 'calm';
         }
         
         const reflection = reflections[Math.floor(Math.random() * reflections.length)];
