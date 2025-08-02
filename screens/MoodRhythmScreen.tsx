@@ -21,16 +21,23 @@ interface MoodRhythmScreenProps {
 }
 
 const moodScores: Record<string, number> = {
-  'happy': 9,
-  'excited': 10,
-  'grateful': 8,
-  'calm': 7,
-  'tired': 4,
-  'sad': 2,
-  'anxious': 3,
-  'angry': 1,
-  'stressed': 3,
-  'overwhelmed': 2,
+  // Peak Positive States (8-10): High energy, enthusiasm, joy
+  'excited': 9.5,    // Very high energy, enthusiasm, anticipation
+  'happy': 8.5,      // High energy, positive mood, contentment
+  'grateful': 8.0,   // High energy, appreciation, fulfillment
+  
+  // Positive States (6-7.9): Balanced, positive emotions
+  'calm': 7.0,       // Peaceful, centered, relaxed
+  'content': 6.5,    // Satisfied, comfortable, at ease
+  'neutral': 5.0,    // Baseline, normal functioning, balanced
+  
+  // Challenging States (3-5.9): Difficult but manageable
+  'tired': 4.5,      // Low energy, needs rest, manageable
+  'sad': 3.5,        // Emotional pain, grief, loss
+  'anxious': 3.0,    // Worry, fear, mental strain
+  'stressed': 2.5,   // Overwhelmed, pressure, tension
+  'angry': 2.0,      // Frustration, irritation, conflict
+  'overwhelmed': 1.5 // Extreme stress, burnout, crisis
 };
 
 const moodColors: Record<string, string> = {
@@ -119,22 +126,54 @@ export default function MoodRhythmScreen({ navigation }: MoodRhythmScreenProps) 
       moodCounts[a[0]] > moodCounts[b[0]] ? a : b
     )[0];
 
-    const timeOfDayPatterns: Record<string, number> = {};
+    // Enhanced time of day analysis
+    const timeOfDayPatterns: Record<string, { total: number; count: number; avgScore: number }> = {
+      morning: { total: 0, count: 0, avgScore: 0 },
+      afternoon: { total: 0, count: 0, avgScore: 0 },
+      evening: { total: 0, count: 0, avgScore: 0 }
+    };
+    
     moodData.forEach(item => {
       const hour = parseInt(item.time.replace(/\D/g, ''));
       const period = hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
-      timeOfDayPatterns[period] = (timeOfDayPatterns[period] || 0) + item.moodScore;
+      timeOfDayPatterns[period].total += item.moodScore;
+      timeOfDayPatterns[period].count += 1;
+    });
+
+    // Calculate average scores for each time period
+    Object.keys(timeOfDayPatterns).forEach(period => {
+      if (timeOfDayPatterns[period].count > 0) {
+        timeOfDayPatterns[period].avgScore = timeOfDayPatterns[period].total / timeOfDayPatterns[period].count;
+      }
     });
 
     const bestTimeOfDay = Object.entries(timeOfDayPatterns).reduce((a, b) => 
-      a[1] > b[1] ? a : b
+      a[1].avgScore > b[1].avgScore ? a : b
     )[0];
+
+    // Enhanced mood interpretation
+    const getMoodInterpretation = (score: number) => {
+      if (score >= 8) return 'Thriving - You\'re in a great place emotionally';
+      if (score >= 6) return 'Balanced - Generally positive and stable';
+      if (score >= 4) return 'Challenging - Some difficulties but manageable';
+      return 'Struggling - This is a tough period, consider seeking support';
+    };
+
+    const getTimeInsight = (time: string) => {
+      const avgScore = timeOfDayPatterns[time]?.avgScore || 0;
+      if (avgScore >= 7) return `Your ${time} energy is consistently positive`;
+      if (avgScore >= 5) return `Your ${time} mood is generally stable`;
+      return `Your ${time} mood tends to be challenging`;
+    };
 
     return {
       averageScore: Math.round(averageScore * 10) / 10,
       mostFrequentMood,
       bestTimeOfDay,
       totalEntries: moodData.length,
+      interpretation: getMoodInterpretation(averageScore),
+      timeInsight: getTimeInsight(bestTimeOfDay),
+      moodDistribution: moodCounts
     };
   };
 
@@ -250,8 +289,7 @@ export default function MoodRhythmScreen({ navigation }: MoodRhythmScreenProps) 
                 <Text style={styles.insightLabel}>Average Mood</Text>
                 <Text style={styles.insightValue}>{insights.averageScore}/10</Text>
                 <Text style={styles.insightDescription}>
-                  {insights.averageScore >= 7 ? 'Generally positive' :
-                   insights.averageScore >= 5 ? 'Balanced' : 'Challenging period'}
+                  {insights.interpretation}
                 </Text>
               </View>
               
@@ -267,7 +305,7 @@ export default function MoodRhythmScreen({ navigation }: MoodRhythmScreenProps) 
                 <Text style={styles.insightLabel}>Best Time</Text>
                 <Text style={styles.insightValue}>{insights.bestTimeOfDay}</Text>
                 <Text style={styles.insightDescription}>
-                  When you feel most positive
+                  {insights.timeInsight}
                 </Text>
               </View>
             </View>
@@ -278,13 +316,30 @@ export default function MoodRhythmScreen({ navigation }: MoodRhythmScreenProps) 
         <Animatable.View animation="fadeInUp" delay={600} style={styles.legendCard}>
           <Text style={styles.legendTitle}>Mood Scale</Text>
           <View style={styles.legendGrid}>
-            {Object.entries(moodScores).slice(0, 6).map(([mood, score]) => (
-              <View key={mood} style={styles.legendItem}>
-                <View style={[styles.legendColor, { backgroundColor: moodColors[mood] }]} />
-                <Text style={styles.legendText}>{mood}</Text>
-                <Text style={styles.legendScore}>{score}/10</Text>
-              </View>
-            ))}
+            <View style={styles.legendItem}>
+              <View style={[styles.legendColor, { backgroundColor: '#FF6B6B' }]} />
+              <Text style={styles.legendText}>Thriving</Text>
+              <Text style={styles.legendScore}>8-10</Text>
+              <Text style={styles.legendDesc}>Peak positive states</Text>
+            </View>
+            <View style={styles.legendItem}>
+              <View style={[styles.legendColor, { backgroundColor: '#4ECDC4' }]} />
+              <Text style={styles.legendText}>Positive</Text>
+              <Text style={styles.legendScore}>6-7.9</Text>
+              <Text style={styles.legendDesc}>Balanced, positive emotions</Text>
+            </View>
+            <View style={styles.legendItem}>
+              <View style={[styles.legendColor, { backgroundColor: '#96CEB4' }]} />
+              <Text style={styles.legendText}>Challenging</Text>
+              <Text style={styles.legendScore}>3-5.9</Text>
+              <Text style={styles.legendDesc}>Difficult but manageable</Text>
+            </View>
+            <View style={styles.legendItem}>
+              <View style={[styles.legendColor, { backgroundColor: '#6C5CE7' }]} />
+              <Text style={styles.legendText}>Struggling</Text>
+              <Text style={styles.legendScore}>1-2.9</Text>
+              <Text style={styles.legendDesc}>Consider seeking support</Text>
+            </View>
           </View>
         </Animatable.View>
       </ScrollView>
@@ -466,9 +521,9 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   legendItem: {
-    flexDirection: 'row',
+    flexDirection: 'column', // Changed to column for better layout
     alignItems: 'center',
-    gap: 12,
+    gap: 4, // Reduced gap for better spacing
   },
   legendColor: {
     width: 16,
@@ -476,7 +531,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   legendText: {
-    flex: 1,
     fontSize: 16,
     color: '#333',
     textTransform: 'capitalize',
@@ -485,5 +539,10 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#666',
     fontWeight: '500',
+  },
+  legendDesc: {
+    fontSize: 12,
+    color: '#999',
+    textAlign: 'center',
   },
 }); 

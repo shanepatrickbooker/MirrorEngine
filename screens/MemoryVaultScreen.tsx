@@ -43,6 +43,55 @@ const moods = [
   { emoji: '🥵', value: 'overwhelmed', label: 'Overwhelmed' },
 ];
 
+// Add meaningful insight categories
+const insightCategories = {
+  energy_patterns: {
+    name: 'Energy Patterns',
+    description: 'Discoveries about your natural energy rhythms',
+    icon: '⚡',
+    color: '#FF6B6B'
+  },
+  stress_management: {
+    name: 'Stress Management',
+    description: 'Insights about managing stress and overwhelm',
+    icon: '🧘',
+    color: '#4ECDC4'
+  },
+  mood_regulation: {
+    name: 'Mood Regulation',
+    description: 'Ways to improve and stabilize your mood',
+    icon: '🌈',
+    color: '#45B7D1'
+  },
+  productivity_patterns: {
+    name: 'Productivity Patterns',
+    description: 'When and how you work best',
+    icon: '🚀',
+    color: '#96CEB4'
+  },
+  social_patterns: {
+    name: 'Social Patterns',
+    description: 'How social interactions affect your energy',
+    icon: '👥',
+    color: '#FFEAA7'
+  },
+  self_awareness: {
+    name: 'Self Awareness',
+    description: 'Deep insights about yourself',
+    icon: '🔍',
+    color: '#DDA0DD'
+  }
+};
+
+const getCategoryInfo = (category: string) => {
+  return insightCategories[category as keyof typeof insightCategories] || {
+    name: 'General',
+    description: 'General insights and observations',
+    icon: '💭',
+    color: '#E0E0E0'
+  };
+};
+
 export default function MemoryVaultScreen({ navigation }: any) {
   const [insights, setInsights] = useState<StarredInsight[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -70,18 +119,50 @@ export default function MemoryVaultScreen({ navigation }: any) {
             date: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
             insight: 'I notice I feel most peaceful in the early morning hours.',
             emotion: 'calm',
-            context: 'Daily reflection pattern',
+            context: 'Energy Pattern Discovery',
             source: 'insight_engine' as const,
-            userNote: 'This is when I should schedule my most important tasks.'
+            userNote: 'This is when I should schedule my most important tasks.',
+            category: 'energy_patterns'
           },
           {
             id: 'sample2', 
             date: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
             insight: 'Stress often comes from trying to control things I cannot change.',
             emotion: 'stressed',
-            context: 'Weekly pattern analysis',
+            context: 'Stress Management',
             source: 'journal_entry' as const,
-            userNote: 'Need to practice acceptance more.'
+            userNote: 'Need to practice acceptance more.',
+            category: 'stress_management'
+          },
+          {
+            id: 'sample3',
+            date: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString(),
+            insight: 'Gratitude practice consistently improves my mood within minutes.',
+            emotion: 'grateful',
+            context: 'Mood Regulation',
+            source: 'insight_engine' as const,
+            userNote: 'Use this as a quick mood booster when feeling down.',
+            category: 'mood_regulation'
+          },
+          {
+            id: 'sample4',
+            date: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000).toISOString(),
+            insight: 'I feel most creative and productive after a good night\'s sleep.',
+            emotion: 'excited',
+            context: 'Productivity Pattern',
+            source: 'journal_entry' as const,
+            userNote: 'Prioritize sleep for better creative output.',
+            category: 'productivity_patterns'
+          },
+          {
+            id: 'sample5',
+            date: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
+            insight: 'Social interactions energize me, but I need alone time to recharge.',
+            emotion: 'calm',
+            context: 'Social Energy Balance',
+            source: 'insight_engine' as const,
+            userNote: 'Balance social activities with quiet reflection time.',
+            category: 'social_patterns'
           }
         ];
         
@@ -239,49 +320,53 @@ export default function MemoryVaultScreen({ navigation }: any) {
             </Text>
           </View>
         ) : (
-          filteredInsights.map((insight) => (
-            <View key={insight.id} style={styles.insightCard}>
-              <View style={styles.insightHeader}>
-                <View style={styles.insightMeta}>
-                  <Text style={styles.moodEmoji}>{getMoodEmoji(insight.emotion)}</Text>
-                  <Text style={styles.insightDate}>{formatDate(insight.date)}</Text>
+          filteredInsights.map((insight) => {
+            const categoryInfo = getCategoryInfo(insight.category || 'general');
+            return (
+              <View key={insight.id} style={styles.insightCard}>
+                <View style={styles.insightHeader}>
+                  <View style={styles.insightMeta}>
+                    <View style={styles.categoryContainer}>
+                      <Text style={styles.categoryIcon}>{categoryInfo.icon}</Text>
+                      <Text style={styles.categoryName}>{categoryInfo.name}</Text>
+                    </View>
+                    <Text style={styles.insightDate}>{formatDate(insight.date)}</Text>
+                  </View>
+                  <View style={styles.insightActions}>
+                    <TouchableOpacity
+                      onPress={() => handleAddNote(insight)}
+                      style={styles.actionButton}
+                    >
+                      <Ionicons name="create-outline" size={20} color="#F0D4B8" />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => handleRemoveInsight(insight.id)}
+                      style={styles.actionButton}
+                    >
+                      <Ionicons name="trash-outline" size={20} color="#ff6b6b" />
+                    </TouchableOpacity>
+                  </View>
                 </View>
-                <View style={styles.insightActions}>
-                  <TouchableOpacity
-                    onPress={() => handleAddNote(insight)}
-                    style={styles.actionButton}
-                  >
-                    <Ionicons name="create-outline" size={20} color="#F0D4B8" />
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    onPress={() => handleRemoveInsight(insight.id)}
-                    style={styles.actionButton}
-                  >
-                    <Ionicons name="trash-outline" size={20} color="#ff6b6b" />
-                  </TouchableOpacity>
+
+                <Text style={styles.insightText}>{insight.insight}</Text>
+                
+                <Text style={styles.categoryDescription}>{categoryInfo.description}</Text>
+
+                {insight.userNote && (
+                  <View style={styles.noteContainer}>
+                    <Text style={styles.noteLabel}>Your reflection:</Text>
+                    <Text style={styles.noteText}>{insight.userNote}</Text>
+                  </View>
+                )}
+
+                <View style={styles.sourceContainer}>
+                  <Text style={styles.sourceText}>
+                    Discovered through {insight.source.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                  </Text>
                 </View>
               </View>
-
-              <Text style={styles.insightText}>{insight.insight}</Text>
-              
-              {insight.context && (
-                <Text style={styles.contextText}>Context: {insight.context}</Text>
-              )}
-
-              {insight.userNote && (
-                <View style={styles.noteContainer}>
-                  <Text style={styles.noteLabel}>Your note:</Text>
-                  <Text style={styles.noteText}>{insight.userNote}</Text>
-                </View>
-              )}
-
-              <View style={styles.sourceContainer}>
-                <Text style={styles.sourceText}>
-                  From: {insight.source.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                </Text>
-              </View>
-            </View>
-          ))
+            );
+          })
         )}
       </ScrollView>
 
@@ -560,5 +645,29 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+  },
+  categoryContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+    borderRadius: 12,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    marginRight: 10,
+  },
+  categoryIcon: {
+    fontSize: 18,
+    marginRight: 4,
+  },
+  categoryName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#333',
+  },
+  categoryDescription: {
+    fontSize: 14,
+    color: '#666',
+    marginTop: 4,
+    marginBottom: 8,
   },
 }); 

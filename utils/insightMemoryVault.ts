@@ -9,6 +9,7 @@ export interface StarredInsight {
   userNote?: string;
   source: 'insight_engine' | 'journal_entry' | 'quarterly_review';
   sourceId?: string;
+  category?: string; // Add category field for meaningful insight organization
 }
 
 const STARRED_INSIGHTS_KEY = '@MirrorEngine:starredInsights';
