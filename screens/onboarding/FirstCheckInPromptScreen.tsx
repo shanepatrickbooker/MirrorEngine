@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { 
   View, Text, TouchableOpacity, StyleSheet, 
-  Animated 
+  Animated, Alert 
 } from 'react-native';
 
 interface FirstCheckInPromptScreenProps {
@@ -44,6 +44,17 @@ export default function FirstCheckInPromptScreen({ onStartCheckIn }: FirstCheckI
     };
   }, []);
 
+  const handleStartCheckIn = () => {
+    console.log('FirstCheckInPromptScreen: onStartCheckIn called');
+    try {
+      onStartCheckIn();
+      console.log('FirstCheckInPromptScreen: onStartCheckIn completed successfully');
+    } catch (error) {
+      console.error('FirstCheckInPromptScreen: Error in onStartCheckIn:', error);
+      Alert.alert('Error', 'Failed to start check-in. Please try again.');
+    }
+  };
+
   return (
     <View style={styles.container}>
       <Animated.View 
@@ -81,7 +92,7 @@ export default function FirstCheckInPromptScreen({ onStartCheckIn }: FirstCheckI
         >
           <TouchableOpacity 
             style={styles.startButton}
-            onPress={onStartCheckIn}
+            onPress={handleStartCheckIn}
             activeOpacity={0.8}
           >
             <Text style={styles.startButtonText}>Start Check-In</Text>

@@ -55,19 +55,26 @@ export default function OnboardingScreen({ navigation }: any) {
 
   const completeOnboarding = async () => {
     try {
+      console.log('OnboardingScreen: Starting completeOnboarding');
+      
       const finalState: OnboardingState = {
         ...onboardingState,
         completed: true,
         completedAt: new Date().toISOString(),
         currentStep: 6
       };
+      
+      console.log('OnboardingScreen: Final state to save:', finalState);
+      
       await AsyncStorage.setItem('@MirrorEngine:onboardingState', JSON.stringify(finalState));
       setOnboardingState(finalState);
+      
+      console.log('OnboardingScreen: Onboarding completed successfully');
       
       // The RootNavigator will automatically detect completed onboarding and switch to MainTabs
       // No need to navigate manually - just save the state
     } catch (error) {
-      console.log('Error completing onboarding:', error);
+      console.error('OnboardingScreen: Error completing onboarding:', error);
     }
   };
 

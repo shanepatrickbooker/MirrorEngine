@@ -215,17 +215,23 @@ function RootNavigator() {
   const checkOnboardingStatus = async () => {
     try {
       const onboardingState = await AsyncStorage.getItem('@MirrorEngine:onboardingState');
+      console.log('RootNavigator: Raw onboarding state:', onboardingState);
+      
       if (onboardingState) {
         const parsed = JSON.parse(onboardingState);
-        setHasCompletedOnboarding(parsed.completed || false);
+        console.log('RootNavigator: Parsed onboarding state:', parsed);
+        const isCompleted = parsed.completed || false;
+        console.log('RootNavigator: Is onboarding completed?', isCompleted);
+        setHasCompletedOnboarding(isCompleted);
       } else {
+        console.log('RootNavigator: No onboarding state found, setting to false');
         setHasCompletedOnboarding(false);
       }
       
-      // Clean up invalid audio files on app startup
-      await cleanupInvalidAudioFiles();
+      // Removed audio cleanup from startup to prevent performance issues
+      // Audio cleanup will be handled when needed during app usage
     } catch (error) {
-      console.log('Error checking onboarding status:', error);
+      console.error('RootNavigator: Error checking onboarding status:', error);
       setHasCompletedOnboarding(false);
     } finally {
       setIsLoading(false);
