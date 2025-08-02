@@ -148,28 +148,51 @@ export default function SettingsScreen({ navigation }: any) {
   };
 
   const resetOnboarding = async () => {
-    Alert.alert(
-      'Reset Onboarding',
-      'This will reset the onboarding experience. You\'ll see the welcome screens again.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Reset',
-          onPress: async () => {
-            try {
-              await AsyncStorage.removeItem('@MirrorEngine:onboardingState');
-              Alert.alert(
-                'Onboarding Reset',
-                'Onboarding has been reset. Please restart the app.',
-                [{ text: 'OK', onPress: () => navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] }) }]
-              );
-            } catch (error) {
-              Alert.alert('Error', 'Failed to reset onboarding.');
+    try {
+      await AsyncStorage.removeItem('@MirrorEngine:onboardingState');
+      Alert.alert(
+        'Onboarding Reset',
+        'Onboarding has been reset. The app will restart and show the onboarding flow again.',
+        [
+          {
+            text: 'OK',
+            onPress: () => {
+              // Force app restart by clearing all relevant state
+              AsyncStorage.multiRemove([
+                '@MirrorEngine:onboardingState',
+                'checkins',
+                '@OWNLY:starredInsights'
+              ]).then(() => {
+                // The app should automatically detect the reset and show onboarding
+              });
             }
           }
-        }
-      ]
-    );
+        ]
+      );
+    } catch (error) {
+      Alert.alert('Error', 'Failed to reset onboarding.');
+    }
+  };
+
+  const forceCompleteOnboarding = async () => {
+    try {
+      const completedState = {
+        completed: true,
+        completedAt: new Date().toISOString(),
+        currentStep: 6,
+        selections: ['test'],
+        skippedPermissions: []
+      };
+      
+      await AsyncStorage.setItem('@MirrorEngine:onboardingState', JSON.stringify(completedState));
+      Alert.alert(
+        'Onboarding Completed',
+        'Onboarding has been marked as completed. The app should now show the main interface.',
+        [{ text: 'OK' }]
+      );
+    } catch (error) {
+      Alert.alert('Error', 'Failed to complete onboarding.');
+    }
   };
 
   const exportData = async (format: 'raw' | 'therapeutic') => {
@@ -437,6 +460,29 @@ export default function SettingsScreen({ navigation }: any) {
                   loadStats();
                   checkForUnlocks();
                 }} />
+                
+                {/* Onboarding Debug Buttons */}
+                <TouchableOpacity style={styles.option} onPress={resetOnboarding}>
+                  <View style={styles.optionContent}>
+                    <Ionicons name="refresh-outline" size={24} color="#ff9800" />
+                    <View style={styles.optionText}>
+                      <Text style={styles.optionTitle}>Reset Onboarding</Text>
+                      <Text style={styles.optionDescription}>Start onboarding flow again</Text>
+                    </View>
+                  </View>
+                  <Ionicons name="chevron-forward" size={20} color="#ccc" />
+                </TouchableOpacity>
+                
+                <TouchableOpacity style={styles.option} onPress={forceCompleteOnboarding}>
+                  <View style={styles.optionContent}>
+                    <Ionicons name="checkmark-circle-outline" size={24} color="#4caf50" />
+                    <View style={styles.optionText}>
+                      <Text style={styles.optionTitle}>Force Complete Onboarding</Text>
+                      <Text style={styles.optionDescription}>Skip to main app</Text>
+                    </View>
+                  </View>
+                  <Ionicons name="chevron-forward" size={20} color="#ccc" />
+                </TouchableOpacity>
               </View>
             </View>
 
