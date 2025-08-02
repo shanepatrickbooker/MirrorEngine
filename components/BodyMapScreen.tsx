@@ -16,7 +16,7 @@ export interface BodyMap {
   entryId: string;
   timestamp: string;
   zones: Array<{
-    area: 'head' | 'heart' | 'core' | 'ground';
+    area: 'head' | 'neck' | 'shoulders' | 'chest' | 'stomach' | 'back' | 'leftArm' | 'rightArm' | 'leftLeg' | 'rightLeg';
     sensation: 'activated' | 'heavy' | 'moving' | 'quiet';
   }>;
 }
@@ -36,9 +36,9 @@ const BodyMapScreen: React.FC<BodyMapScreenProps> = ({
 }) => {
   const [selectedZones, setSelectedZones] = useState<BodyMap['zones']>([]);
   const [showSensationPicker, setShowSensationPicker] = useState(false);
-  const [currentZone, setCurrentZone] = useState<'head' | 'heart' | 'core' | 'ground' | null>(null);
+  const [currentZone, setCurrentZone] = useState<'head' | 'neck' | 'shoulders' | 'chest' | 'stomach' | 'back' | 'leftArm' | 'rightArm' | 'leftLeg' | 'rightLeg' | null>(null);
 
-  const handleZonePress = (zone: 'head' | 'heart' | 'core' | 'ground') => {
+  const handleZonePress = (zone: 'head' | 'neck' | 'shoulders' | 'chest' | 'stomach' | 'back' | 'leftArm' | 'rightArm' | 'leftLeg' | 'rightLeg') => {
     // Check if zone is already selected
     const existingZone = selectedZones.find(z => z.area === zone);
     if (existingZone) {
@@ -137,14 +137,46 @@ const BodyMapScreen: React.FC<BodyMapScreenProps> = ({
             </Text>
           </View>
 
+          {/* Legend */}
+          <View style={styles.legendContainer}>
+            <Text style={styles.legendTitle}>Body Zones</Text>
+            <View style={styles.legendGrid}>
+              <View style={styles.legendItem}>
+                <View style={[styles.legendColor, { backgroundColor: '#E8F4FD' }]} />
+                <Text style={styles.legendText}>Head</Text>
+              </View>
+              <View style={styles.legendItem}>
+                <View style={[styles.legendColor, { backgroundColor: '#FFE8E8' }]} />
+                <Text style={styles.legendText}>Neck</Text>
+              </View>
+              <View style={styles.legendItem}>
+                <View style={[styles.legendColor, { backgroundColor: '#E8F8E8' }]} />
+                <Text style={styles.legendText}>Shoulders</Text>
+              </View>
+              <View style={styles.legendItem}>
+                <View style={[styles.legendColor, { backgroundColor: '#FFF8E8' }]} />
+                <Text style={styles.legendText}>Chest</Text>
+              </View>
+              <View style={styles.legendItem}>
+                <View style={[styles.legendColor, { backgroundColor: '#F0F8FF' }]} />
+                <Text style={styles.legendText}>Stomach</Text>
+              </View>
+              <View style={styles.legendItem}>
+                <View style={[styles.legendColor, { backgroundColor: '#F8F0FF' }]} />
+                <Text style={styles.legendText}>Back</Text>
+              </View>
+              <View style={styles.legendItem}>
+                <View style={[styles.legendColor, { backgroundColor: '#FFF0F8' }]} />
+                <Text style={styles.legendText}>Arms</Text>
+              </View>
+              <View style={styles.legendItem}>
+                <View style={[styles.legendColor, { backgroundColor: '#F0FFF8' }]} />
+                <Text style={styles.legendText}>Legs</Text>
+              </View>
+            </View>
+          </View>
+
           <View style={styles.actions}>
-            <TouchableOpacity
-              style={styles.skipButton}
-              onPress={handleSkip}
-            >
-              <Text style={styles.skipButtonText}>Skip</Text>
-            </TouchableOpacity>
-            
             <TouchableOpacity
               style={[
                 styles.saveButton,
@@ -153,7 +185,7 @@ const BodyMapScreen: React.FC<BodyMapScreenProps> = ({
               onPress={handleSave}
             >
               <Text style={styles.saveButtonText}>
-                {selectedZones.length === 0 ? 'Skip' : 'Save'}
+                {selectedZones.length === 0 ? 'Skip' : 'Save Body Map'}
               </Text>
             </TouchableOpacity>
           </View>
@@ -259,6 +291,48 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#fff',
     fontWeight: '600',
+  },
+  
+  // Legend styles
+  legendContainer: {
+    marginBottom: 20,
+    padding: 12,
+    backgroundColor: '#f8f9fa',
+    borderRadius: 8,
+    borderLeftWidth: 3,
+    borderLeftColor: '#339966',
+  },
+  legendTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  legendGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  legendItem: {
+    width: '25%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 6,
+    paddingVertical: 2,
+  },
+  legendColor: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    marginRight: 6,
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+  },
+  legendText: {
+    fontSize: 11,
+    color: '#666',
+    fontWeight: '500',
   },
 });
 

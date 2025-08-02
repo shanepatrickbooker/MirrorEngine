@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, SafeAreaView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, SafeAreaView, Image, Modal } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import * as Animatable from 'react-native-animatable';
@@ -22,6 +22,7 @@ export default function EntryDetailScreen() {
   const route = useRoute();
   const params = route.params as { entry: any } | undefined;
   const entry = params?.entry;
+  const [selectedPhoto, setSelectedPhoto] = React.useState<string | null>(null);
 
   if (!entry) {
     return (
@@ -92,8 +93,45 @@ export default function EntryDetailScreen() {
             <Text style={styles.textContent}>{entry.thoughts}</Text>
           </View>
         )}
+
+        {entry.photos && entry.photos.length > 0 && (
+          <View style={styles.photoSection}>
+            <Text style={styles.sectionTitle}>Photos</Text>
+            <View style={styles.photoGrid}>
+              {entry.photos.map((photo: string, index: number) => (
+                <TouchableOpacity
+                  key={index}
+                  style={styles.photoThumbnail}
+                  onPress={() => setSelectedPhoto(photo)}
+                >
+                  <Image source={{ uri: photo }} style={styles.photoImage} />
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        )}
       </Animatable.View>
       </ScrollView>
+      
+      {/* Photo Modal */}
+      <Modal
+        visible={!!selectedPhoto}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setSelectedPhoto(null)}
+      >
+        <View style={styles.photoModalOverlay}>
+          <TouchableOpacity
+            style={styles.photoModalCloseButton}
+            onPress={() => setSelectedPhoto(null)}
+          >
+            <Ionicons name="close" size={24} color="white" />
+          </TouchableOpacity>
+          {selectedPhoto && (
+            <Image source={{ uri: selectedPhoto }} style={styles.photoModalImage} />
+          )}
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -200,5 +238,49 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#3399ff',
     fontWeight: '500',
+  },
+  photoSection: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 20,
+    marginBottom: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  photoGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  photoThumbnail: {
+    width: '32%', // Adjust as needed for 3 columns
+    aspectRatio: 1,
+    marginBottom: 8,
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+  photoImage: {
+    width: '100%',
+    height: '100%',
+  },
+  photoModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.9)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  photoModalCloseButton: {
+    position: 'absolute',
+    top: 40,
+    right: 20,
+    zIndex: 1,
+  },
+  photoModalImage: {
+    width: '90%',
+    height: '90%',
+    resizeMode: 'contain',
   },
 });

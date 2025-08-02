@@ -11,7 +11,7 @@ interface HelpContent {
 }
 
 interface HelpButtonProps {
-  helpContent: HelpContent;
+  helpContent: HelpContent | null;
   isRestMode?: boolean;
   size?: number;
   style?: any;
@@ -26,6 +26,11 @@ export default function HelpButton({
   position = 'top-right'
 }: HelpButtonProps) {
   const [showHelp, setShowHelp] = React.useState(false);
+
+  // Early return if no help content
+  if (!helpContent) {
+    return null;
+  }
 
   const handlePress = () => {
     setShowHelp(true);

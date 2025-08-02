@@ -23,6 +23,8 @@ import {
 import HelpButton from '../components/HelpButton';
 import { getHelpContent } from '../utils/helpContent';
 import { shouldShowHelpButtons, getOnboardingCompletionDate } from '../utils/onboardingIntegration';
+import * as Animatable from 'react-native-animatable';
+import LoadTestButton from '../components/LoadTestButton';
 
 const CHECKINS_KEY = 'checkins';
 
@@ -32,6 +34,7 @@ export default function SettingsScreen({ navigation }: any) {
   const [showReflectionModal, setShowReflectionModal] = useState(false);
   const [showFeatureModal, setShowFeatureModal] = useState(false);
   const [selectedFeature, setSelectedFeature] = useState<any>(null);
+  const [showAdvancedSettings, setShowAdvancedSettings] = useState(false);
   const [stats, setStats] = useState({ 
     totalCheckins: 0, 
     currentStreak: 0,
@@ -101,74 +104,67 @@ export default function SettingsScreen({ navigation }: any) {
   };
 
   const checkForUnlocks = async () => {
-    const newlyUnlocked = await checkFeatureUnlocks();
-    if (newlyUnlocked.length > 0) {
-      Alert.alert(
-        '✨ New Features Unlocked!',
-        `You've unlocked: ${newlyUnlocked.join(', ')}`,
-        [{ text: 'Explore', onPress: () => setShowFeatureModal(true) }]
-      );
+    if (settings) {
+      await checkFeatureUnlocks();
     }
   };
 
   const handleSettingChange = async (key: keyof AppSettings, value: any) => {
     if (!settings) return;
     
-    const newSettings = { ...settings, [key]: value };
-    setSettings(newSettings);
-    await updateSettings({ [key]: value });
+    const updatedSettings = { ...settings, [key]: value };
+    setSettings(updatedSettings);
+    await updateSettings(updatedSettings);
+    
+    // Check for new unlocks after setting changes
+    await checkForUnlocks();
   };
 
   const clearAllData = async () => {
     Alert.alert(
       'Clear All Data',
-      'Are you sure you want to delete all your check-ins? This action cannot be undone.',
+      'This will permanently delete all your check-ins, settings, and progress. This action cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Delete All',
+          text: 'Clear Everything',
           style: 'destructive',
           onPress: async () => {
             try {
-              await AsyncStorage.multiRemove([
-                CHECKINS_KEY,
-                'currentStreak',
-                'lastCheckinDate',
-                'longestStreak',
-                'totalCheckins',
-                'growthMetrics',
-                'growthHistory'
-              ]);
+              await AsyncStorage.clear();
               await resetSettings();
-              await loadStats();
-              await loadSettings();
-              Alert.alert('Success', 'All data has been cleared.');
+              Alert.alert(
+                'Data Cleared',
+                'All data has been cleared. The app will restart.',
+                [{ text: 'OK', onPress: () => navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] }) }]
+              );
             } catch (error) {
               Alert.alert('Error', 'Failed to clear data.');
             }
-          },
-        },
+          }
+        }
       ]
     );
   };
 
   const resetOnboarding = async () => {
     Alert.alert(
-      'Revisit Onboarding',
-      'This will take you through the onboarding flow again. Your current data will be preserved.',
+      'Reset Onboarding',
+      'This will reset the onboarding experience. You\'ll see the welcome screens again.',
       [
         { text: 'Cancel', style: 'cancel' },
-        { 
-          text: 'Start Onboarding', 
+        {
+          text: 'Reset',
           onPress: async () => {
             try {
-              // Clear onboarding state to trigger onboarding flow
               await AsyncStorage.removeItem('@MirrorEngine:onboardingState');
-              // Navigate to onboarding
-              navigation.reset({ index: 0, routes: [{ name: 'Onboarding' }] });
+              Alert.alert(
+                'Onboarding Reset',
+                'Onboarding has been reset. Please restart the app.',
+                [{ text: 'OK', onPress: () => navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] }) }]
+              );
             } catch (error) {
-              console.log('Error resetting onboarding:', error);
-              Alert.alert('Error', 'Failed to start onboarding. Please try again.');
+              Alert.alert('Error', 'Failed to reset onboarding.');
             }
           }
         }
@@ -182,11 +178,6 @@ export default function SettingsScreen({ navigation }: any) {
       const checkinsRaw = await AsyncStorage.getItem(CHECKINS_KEY);
       const checkins = checkinsRaw ? JSON.parse(checkinsRaw) : [];
       
-      if (checkins.length === 0) {
-        Alert.alert('No Data', 'You have no check-ins to export.');
-        return;
-      }
-
       if (format === 'raw') {
         Alert.alert(
           'Export Format',
@@ -237,168 +228,16 @@ export default function SettingsScreen({ navigation }: any) {
           <Text style={styles.title}>Settings</Text>
         </View>
 
-        {/* Reflection Mode Choice */}
-        <View style={styles.reflectionBanner}>
-          <Text style={styles.bannerTitle}>Your Reflection Experience</Text>
-          <TouchableOpacity 
-            style={styles.reflectionChoice}
-            onPress={() => setShowReflectionModal(true)}
-          >
-            <View style={styles.choiceContent}>
-              <Ionicons 
-                name={settings.reflectionMode === 'private' ? 'lock-closed' : 'sparkles'} 
-                size={24} 
-                color={settings.reflectionMode === 'private' ? '#4caf50' : '#3399ff'} 
-              />
-              <View style={styles.choiceText}>
-                <Text style={styles.choiceTitle}>
-                  {settings.reflectionMode === 'private' 
-                    ? 'Complete Privacy Mode' 
-                    : 'Deeper AI Reflection'}
-                </Text>
-                <Text style={styles.choiceDescription}>
-                  {settings.reflectionMode === 'private'
-                    ? 'Your data stays completely private'
-                    : 'AI helps you discover deeper patterns'}
-                </Text>
-              </View>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color="#666" />
-          </TouchableOpacity>
-        </View>
-
-        {/* Data Management */}
+        {/* Essential Settings */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Data Management</Text>
+          <Text style={styles.sectionTitle}>Essential Settings</Text>
           
-          <TouchableOpacity style={styles.option} onPress={() => exportData('raw')}>
-            <View style={styles.optionContent}>
-              <Ionicons name="download-outline" size={24} color="#3399ff" />
-              <View style={styles.optionText}>
-                <View style={styles.optionTitleRow}>
-                  <Text style={styles.optionTitle}>Export Raw Data</Text>
-                  {showHelpButtons && (
-                    <HelpButton
-                      helpContent={getHelpContent('data_export')!}
-                      size={18}
-                      style={styles.helpButton}
-                    />
-                  )}
-                </View>
-                <Text style={styles.optionDescription}>
-                  {stats.totalCheckins} entries • JSON or CSV format
-                </Text>
-              </View>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color="#ccc" />
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.option} onPress={() => exportData('therapeutic')}>
-            <View style={styles.optionContent}>
-              <Ionicons name="document-text-outline" size={24} color="#9c27b0" />
-              <View style={styles.optionText}>
-                <View style={styles.optionTitleRow}>
-                  <Text style={styles.optionTitle}>Therapist Summary</Text>
-                  {showHelpButtons && (
-                    <HelpButton
-                      helpContent={getHelpContent('therapeutic_export')!}
-                      size={18}
-                      style={styles.helpButton}
-                    />
-                  )}
-                </View>
-                <Text style={styles.optionDescription}>
-                  Pattern arcs & growth themes report
-                </Text>
-              </View>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color="#ccc" />
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.option} onPress={() => navigation.navigate('MemoryVault')}>
-            <View style={styles.optionContent}>
-              <Text style={styles.memoryVaultIcon}>⭐</Text>
-              <View style={styles.optionText}>
-                <View style={styles.optionTitleRow}>
-                  <Text style={styles.optionTitle}>Memory Vault</Text>
-                  {showHelpButtons && (
-                    <HelpButton
-                      helpContent={getHelpContent('memory_vault')!}
-                      size={18}
-                      style={styles.helpButton}
-                    />
-                  )}
-                </View>
-                <Text style={styles.optionDescription}>
-                  Your treasured insights and breakthroughs
-                </Text>
-              </View>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color="#ccc" />
-          </TouchableOpacity>
-
-          <View style={styles.option}>
-            <View style={styles.optionContent}>
-              <Ionicons name="eye-off-outline" size={24} color="#666" />
-              <View style={styles.optionText}>
-                <View style={styles.optionTitleRow}>
-                  <Text style={styles.optionTitle}>Default Entry Privacy</Text>
-                  <HelpButton
-                    helpContent={getHelpContent('default_entry_privacy')!}
-                    size={18}
-                    style={styles.helpButton}
-                  />
-                </View>
-                <Text style={styles.optionDescription}>
-                  New entries are {settings.defaultEntryPrivacy === 'private' ? 'private' : 'open'}
-                </Text>
-              </View>
-            </View>
-            <Switch
-              value={settings.defaultEntryPrivacy === 'private'}
-              onValueChange={(value) => 
-                handleSettingChange('defaultEntryPrivacy', value ? 'private' : 'open')
-              }
-              trackColor={{ false: '#ccc', true: '#81c784' }}
-              thumbColor={settings.defaultEntryPrivacy === 'private' ? '#4caf50' : '#f4f3f4'}
-            />
-          </View>
-
-          <TouchableOpacity style={styles.option} onPress={clearAllData}>
-            <View style={styles.optionContent}>
-              <Ionicons name="trash-outline" size={24} color="#ff3333" />
-              <View style={styles.optionText}>
-                <View style={styles.optionTitleRow}>
-                  <Text style={[styles.optionTitle, { color: '#ff3333' }]}>Clear All Data</Text>
-                  <HelpButton
-                    helpContent={getHelpContent('clear_all_data')!}
-                    size={18}
-                    style={styles.helpButton}
-                  />
-                </View>
-                <Text style={styles.optionDescription}>Permanently delete everything</Text>
-              </View>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color="#ccc" />
-          </TouchableOpacity>
-        </View>
-
-        {/* Emotional Notifications */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Mindful Notifications</Text>
-          
+          {/* Daily Reminder */}
           <View style={styles.option}>
             <View style={styles.optionContent}>
               <Ionicons name="notifications-outline" size={24} color="#3399ff" />
               <View style={styles.optionText}>
-                <View style={styles.optionTitleRow}>
-                  <Text style={styles.optionTitle}>Daily Check-in</Text>
-                  <HelpButton
-                    helpContent={getHelpContent('daily_reminder')!}
-                    size={18}
-                    style={styles.helpButton}
-                  />
-                </View>
+                <Text style={styles.optionTitle}>Daily Check-in</Text>
                 <Text style={styles.optionDescription}>
                   {settings.dailyReminderEnabled ? `Daily at ${settings.reminderTime}` : 'Off'}
                 </Text>
@@ -412,236 +251,47 @@ export default function SettingsScreen({ navigation }: any) {
             />
           </View>
 
-          <View style={styles.option}>
-            <View style={styles.optionContent}>
-              <Ionicons name="leaf-outline" size={24} color="#66bb6a" />
-              <View style={styles.optionText}>
-                <View style={styles.optionTitleRow}>
-                  <Text style={styles.optionTitle}>Gentle Nudges</Text>
-                  <HelpButton
-                    helpContent={getHelpContent('gentle_nudges')!}
-                    size={18}
-                    style={styles.helpButton}
-                  />
-                </View>
-                <Text style={styles.optionDescription}>
-                  When reflection depth decreases
-                </Text>
-              </View>
-            </View>
-            <Switch
-              value={settings.gentleNudgeEnabled}
-              onValueChange={(value) => handleSettingChange('gentleNudgeEnabled', value)}
-              trackColor={{ false: '#ccc', true: '#81c784' }}
-              thumbColor={settings.gentleNudgeEnabled ? '#4caf50' : '#f4f3f4'}
-            />
-          </View>
-
-          <View style={styles.option}>
-            <View style={styles.optionContent}>
-              <Ionicons name="heart-outline" size={24} color="#e91e63" />
-              <View style={styles.optionText}>
-                <View style={styles.optionTitleRow}>
-                  <Text style={styles.optionTitle}>Emotional Check-ins</Text>
-                  <HelpButton
-                    helpContent={getHelpContent('emotional_checkins')!}
-                    size={18}
-                    style={styles.helpButton}
-                  />
-                </View>
-                <Text style={styles.optionDescription}>
-                  Context-aware wellness reminders
-                </Text>
-              </View>
-            </View>
-            <Switch
-              value={settings.emotionalCheckInEnabled}
-              onValueChange={(value) => handleSettingChange('emotionalCheckInEnabled', value)}
-              trackColor={{ false: '#ccc', true: '#81c784' }}
-              thumbColor={settings.emotionalCheckInEnabled ? '#4caf50' : '#f4f3f4'}
-            />
-          </View>
-
-          {(settings.dailyReminderEnabled || settings.gentleNudgeEnabled || settings.emotionalCheckInEnabled) && (
-            <TouchableOpacity style={styles.option} onPress={() => {
-              Alert.alert(
-                'Notification Tone',
-                'Choose your reminder style:',
-                [
-                  { text: 'Gentle', onPress: () => handleSettingChange('notificationTone', 'gentle') },
-                  { text: 'Mindful', onPress: () => handleSettingChange('notificationTone', 'mindful') },
-                  { text: 'Silent', onPress: () => handleSettingChange('notificationTone', 'silent') },
-                  { text: 'Cancel', style: 'cancel' }
-                ]
-              );
-            }}>
+          {/* Reminder Time Picker */}
+          {settings.dailyReminderEnabled && (
+            <TouchableOpacity 
+              style={styles.option} 
+              onPress={() => setShowTimePicker(true)}
+            >
               <View style={styles.optionContent}>
-                <Ionicons name="musical-notes-outline" size={24} color="#3399ff" />
+                <Ionicons name="time-outline" size={24} color="#3399ff" />
                 <View style={styles.optionText}>
-                  <Text style={styles.optionTitle}>Notification Tone</Text>
-                  <Text style={styles.optionDescription}>
-                    {settings.notificationTone.charAt(0).toUpperCase() + settings.notificationTone.slice(1)}
-                  </Text>
+                  <Text style={styles.optionTitle}>Reminder Time</Text>
+                  <Text style={styles.optionDescription}>{settings.reminderTime}</Text>
                 </View>
               </View>
               <Ionicons name="chevron-forward" size={20} color="#ccc" />
             </TouchableOpacity>
           )}
-        </View>
 
-        {/* Progressive Features */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Progressive Features</Text>
-          
-          <TouchableOpacity 
-            style={styles.option} 
-            onPress={() => setShowFeatureModal(true)}
-          >
-            <View style={styles.optionContent}>
-              <Ionicons name="lock-open-outline" size={24} color="#ff9800" />
-              <View style={styles.optionText}>
-                <View style={styles.optionTitleRow}>
-                  <Text style={styles.optionTitle}>Feature Unlocks</Text>
-                  <HelpButton
-                    helpContent={getHelpContent('feature_unlocks')!}
-                    size={18}
-                    style={styles.helpButton}
-                  />
-                </View>
-                <Text style={styles.optionDescription}>
-                  Discover new ways to explore
-                </Text>
-              </View>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color="#ccc" />
-          </TouchableOpacity>
-
-          <TouchableOpacity 
-            style={styles.option} 
-            onPress={() => {
-              Alert.alert(
-                '🌱 Growth Progress',
-                'This feature is emerging as you continue your practice. It will reveal your unique growth trajectory through beautiful visualizations and personalized insights.\n\nKeep reflecting to unlock this experience.',
-                [{ text: 'I\'m Excited!', style: 'default' }]
-              );
-            }}
-          >
-            <View style={styles.optionContent}>
-              <Ionicons name="trending-up-outline" size={24} color="#e0e0e0" />
-              <View style={styles.optionText}>
-                <Text style={[styles.optionTitle, { color: '#999' }]}>Growth Progress</Text>
-                <Text style={styles.optionDescription}>
-                  Visualize your emotional journey over time
-                </Text>
-              </View>
-            </View>
-            <View style={styles.comingSoonBadge}>
-              <Text style={styles.comingSoonText}>Emerging</Text>
-            </View>
-          </TouchableOpacity>
-
-          {settings.reflectionMode === 'deeper' && (
-            <>
-              <View style={styles.option}>
-                <View style={styles.optionContent}>
-                  <Ionicons name="eye-outline" size={24} color="#3399ff" />
-                  <View style={styles.optionText}>
-                    <View style={styles.optionTitleRow}>
-                      <Text style={styles.optionTitle}>Paradox Detection</Text>
-                      <HelpButton
-                        helpContent={getHelpContent('paradox_detection')!}
-                        size={18}
-                        style={styles.helpButton}
-                      />
-                    </View>
-                    <Text style={styles.optionDescription}>
-                      Notice emotional contradictions
-                    </Text>
-                  </View>
-                </View>
-                <Switch
-                  value={settings.paradoxDetectionEnabled}
-                  onValueChange={(value) => handleSettingChange('paradoxDetectionEnabled', value)}
-                  trackColor={{ false: '#ccc', true: '#81c784' }}
-                  thumbColor={settings.paradoxDetectionEnabled ? '#4caf50' : '#f4f3f4'}
-                />
-              </View>
-
-              <View style={styles.option}>
-                <View style={styles.optionContent}>
-                  <Ionicons name="analytics-outline" size={24} color="#3399ff" />
-                  <View style={styles.optionText}>
-                    <View style={styles.optionTitleRow}>
-                      <Text style={styles.optionTitle}>Pattern Recognition</Text>
-                      <HelpButton
-                        helpContent={getHelpContent('pattern_recognition')!}
-                        size={18}
-                        style={styles.helpButton}
-                      />
-                    </View>
-                    <Text style={styles.optionDescription}>
-                      Discover recurring themes
-                    </Text>
-                  </View>
-                </View>
-                <Switch
-                  value={settings.themeDetectionEnabled}
-                  onValueChange={(value) => handleSettingChange('themeDetectionEnabled', value)}
-                  trackColor={{ false: '#ccc', true: '#81c784' }}
-                  thumbColor={settings.themeDetectionEnabled ? '#4caf50' : '#f4f3f4'}
-                />
-              </View>
-
-              <View style={styles.option}>
-                <View style={styles.optionContent}>
-                  <Ionicons name="rocket-outline" size={24} color="#9c27b0" />
-                  <View style={styles.optionText}>
-                                    <View style={styles.optionTitleRow}>
-                  <Text style={styles.optionTitle}>Enhanced AI Mode</Text>
-                  {showHelpButtons && (
-                    <HelpButton
-                      helpContent={getHelpContent('enhanced_ai')!}
-                      size={18}
-                      style={styles.helpButton}
-                    />
-                  )}
-                </View>
-                    <Text style={styles.optionDescription}>
-                      Deeper insights & predictive analysis
-                    </Text>
-                  </View>
-                </View>
-                <Switch
-                  value={settings.enhancedAIMode}
-                  onValueChange={(value) => handleSettingChange('enhancedAIMode', value)}
-                  trackColor={{ false: '#ccc', true: '#81c784' }}
-                  thumbColor={settings.enhancedAIMode ? '#4caf50' : '#f4f3f4'}
-                />
-              </View>
-            </>
-          )}
-        </View>
-
-        {/* Rest & Integration */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Rest & Integration</Text>
-          
+          {/* Privacy Mode */}
           <View style={styles.option}>
             <View style={styles.optionContent}>
-              <Ionicons name="moon-outline" size={24} color="#6b4c7a" />
+              <Ionicons name="lock-closed-outline" size={24} color="#4caf50" />
               <View style={styles.optionText}>
-                <View style={styles.optionTitleRow}>
-                  <Text style={styles.optionTitle}>Rest Mode</Text>
-                  {showHelpButtons && (
-                    <HelpButton
-                      helpContent={getHelpContent('rest_mode')!}
-                      size={18}
-                      style={styles.helpButton}
-                    />
-                  )}
-                </View>
+                <Text style={styles.optionTitle}>Privacy Mode</Text>
                 <Text style={styles.optionDescription}>
-                  {settings.restMode ? 'Gentle, non-evaluative space' : 'Normal reflection mode'}
+                  {settings.reflectionMode === 'private' ? 'Complete privacy' : 'AI-enhanced insights'}
+                </Text>
+              </View>
+            </View>
+            <TouchableOpacity onPress={() => setShowReflectionModal(true)}>
+              <Ionicons name="chevron-forward" size={20} color="#ccc" />
+            </TouchableOpacity>
+          </View>
+
+          {/* Theme */}
+          <View style={styles.option}>
+            <View style={styles.optionContent}>
+              <Ionicons name="color-palette-outline" size={24} color="#9c27b0" />
+              <View style={styles.optionText}>
+                <Text style={styles.optionTitle}>Theme</Text>
+                <Text style={styles.optionDescription}>
+                  {settings.restMode ? 'Rest Mode (Gentle)' : 'Standard'}
                 </Text>
               </View>
             </View>
@@ -668,212 +318,476 @@ export default function SettingsScreen({ navigation }: any) {
               thumbColor={settings.restMode ? '#6b4c7a' : '#f4f3f4'}
             />
           </View>
-
-          <View style={styles.option}>
-            <View style={styles.optionContent}>
-              <Ionicons name="bulb-outline" size={24} color="#ffc107" />
-              <View style={styles.optionText}>
-                <View style={styles.optionTitleRow}>
-                  <Text style={styles.optionTitle}>Feature Insights</Text>
-                  <HelpButton
-                    helpContent={getHelpContent('feature_insights')!}
-                    size={18}
-                    style={styles.helpButton}
-                  />
-                </View>
-                <Text style={styles.optionDescription}>
-                  {discoveryEnabled ? 'Discover hidden features and tips' : 'Insights disabled'}
-                </Text>
-              </View>
-              {showDiscoveryHint && (
-                <DiscoveryIcon
-                  hint={DISCOVERY_HINTS.settings_exploration}
-                  onPress={() => {
-                    markHintShown('settings_exploration');
-                    setShowDiscoveryHint(false);
-                  }}
-                  size={18}
-                  style={styles.discoveryIcon}
-                />
-              )}
-            </View>
-            <Switch
-              value={discoveryEnabled}
-              onValueChange={async (value) => {
-                setDiscoveryEnabledState(value);
-                await setDiscoveryEnabled(value);
-              }}
-              trackColor={{ false: '#ccc', true: '#ffd54f' }}
-              thumbColor={discoveryEnabled ? '#ffc107' : '#f4f3f4'}
-            />
-          </View>
         </View>
 
-        {/* Sound & Haptics */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Sound & Haptics</Text>
-          
-          <View style={styles.option}>
-            <View style={styles.optionContent}>
-              <Ionicons name="volume-medium-outline" size={24} color="#ff9800" />
-              <View style={styles.optionText}>
-                <View style={styles.optionTitleRow}>
-                  <Text style={styles.optionTitle}>Sound Effects</Text>
-                  <HelpButton
-                    helpContent={getHelpContent('sound_effects')!}
-                    size={18}
-                    style={styles.helpButton}
-                  />
-                </View>
-                <Text style={styles.optionDescription}>
-                  {settings.soundEnabled ? 'Gentle ambient sounds' : 'All sounds disabled'}
-                </Text>
-              </View>
+        {/* Advanced Settings Toggle */}
+        <View>
+          <TouchableOpacity 
+            style={styles.advancedToggle}
+            onPress={() => setShowAdvancedSettings(!showAdvancedSettings)}
+          >
+            <View style={styles.advancedToggleContent}>
+              <Ionicons 
+                name={showAdvancedSettings ? 'chevron-up' : 'chevron-down'} 
+                size={20} 
+                color="#666" 
+              />
+              <Text style={styles.advancedToggleText}>
+                {showAdvancedSettings ? 'Hide Advanced Settings' : 'Show Advanced Settings'}
+              </Text>
             </View>
-            <Switch
-              value={settings.soundEnabled || false}
-              onValueChange={(value) => handleSettingChange('soundEnabled', value)}
-              trackColor={{ false: '#ccc', true: '#ffb74d' }}
-              thumbColor={settings.soundEnabled ? '#ff9800' : '#f4f3f4'}
-            />
-          </View>
+          </TouchableOpacity>
+        </View>
 
-          {settings.soundEnabled && (
-            <>
-              <View style={styles.option}>
+        {/* Advanced Settings */}
+        {showAdvancedSettings && (
+          <View>
+            {/* Data Management */}
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Data Management</Text>
+              
+              <TouchableOpacity style={styles.option} onPress={() => exportData('raw')}>
                 <View style={styles.optionContent}>
-                  <Ionicons name="musical-note-outline" size={24} color="#ff9800" />
+                  <Ionicons name="download-outline" size={24} color="#3399ff" />
                   <View style={styles.optionText}>
-                    <Text style={styles.optionTitle}>Interaction Sounds</Text>
+                    <Text style={styles.optionTitle}>Export Raw Data</Text>
                     <Text style={styles.optionDescription}>
-                      Soft chimes for mood selection
-                    </Text>
-                  </View>
-                </View>
-                <Switch
-                  value={settings.interactionSounds || false}
-                  onValueChange={(value) => handleSettingChange('interactionSounds', value)}
-                  trackColor={{ false: '#ccc', true: '#ffb74d' }}
-                  thumbColor={settings.interactionSounds ? '#ff9800' : '#f4f3f4'}
-                />
-              </View>
-
-              <View style={styles.option}>
-                <View style={styles.optionContent}>
-                  <Ionicons name="water-outline" size={24} color="#ff9800" />
-                  <View style={styles.optionText}>
-                    <Text style={styles.optionTitle}>Ambient Sounds</Text>
-                    <Text style={styles.optionDescription}>
-                      Mood-responsive background audio
-                    </Text>
-                  </View>
-                </View>
-                <Switch
-                  value={settings.ambientSounds || false}
-                  onValueChange={(value) => handleSettingChange('ambientSounds', value)}
-                  trackColor={{ false: '#ccc', true: '#ffb74d' }}
-                  thumbColor={settings.ambientSounds ? '#ff9800' : '#f4f3f4'}
-                />
-              </View>
-
-              <TouchableOpacity 
-                style={styles.option} 
-                onPress={() => {
-                  // Volume slider would go here
-                  Alert.alert('Volume Control', 'Volume control is available in your device settings');
-                }}
-              >
-                <View style={styles.optionContent}>
-                  <Ionicons name="volume-low-outline" size={24} color="#ff9800" />
-                  <View style={styles.optionText}>
-                    <Text style={styles.optionTitle}>Sound Volume</Text>
-                    <Text style={styles.optionDescription}>
-                      {Math.round((settings.soundVolume || 0.3) * 100)}%
+                      {stats.totalCheckins} entries • JSON or CSV format
                     </Text>
                   </View>
                 </View>
                 <Ionicons name="chevron-forward" size={20} color="#ccc" />
               </TouchableOpacity>
-            </>
-          )}
 
-          <View style={styles.option}>
-            <View style={styles.optionContent}>
-              <Ionicons name="phone-portrait-outline" size={24} color="#ff9800" />
-              <View style={styles.optionText}>
-                <View style={styles.optionTitleRow}>
-                  <Text style={styles.optionTitle}>Haptic Feedback</Text>
-                  <HelpButton
-                    helpContent={getHelpContent('haptic_feedback')!}
-                    size={18}
-                    style={styles.helpButton}
-                  />
+              <TouchableOpacity style={styles.option} onPress={() => exportData('therapeutic')}>
+                <View style={styles.optionContent}>
+                  <Ionicons name="document-text-outline" size={24} color="#9c27b0" />
+                  <View style={styles.optionText}>
+                    <Text style={styles.optionTitle}>Therapist Summary</Text>
+                    <Text style={styles.optionDescription}>
+                      Pattern arcs & growth themes report
+                    </Text>
+                  </View>
                 </View>
-                <Text style={styles.optionDescription}>
-                  Gentle vibrations on interactions
-                </Text>
-              </View>
-            </View>
-            <Switch
-              value={settings.hapticEnabled || false}
-              onValueChange={(value) => handleSettingChange('hapticEnabled', value)}
-              trackColor={{ false: '#ccc', true: '#ffb74d' }}
-              thumbColor={settings.hapticEnabled ? '#ff9800' : '#f4f3f4'}
-            />
-          </View>
-        </View>
+                <Ionicons name="chevron-forward" size={20} color="#ccc" />
+              </TouchableOpacity>
 
-        {/* About */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>About</Text>
-          
-          <View style={styles.option}>
-            <View style={styles.optionContent}>
-              <Ionicons name="information-circle-outline" size={24} color="#3399ff" />
-              <View style={styles.optionText}>
-                <View style={styles.optionTitleRow}>
-                  <Text style={styles.optionTitle}>OWNLY</Text>
-                  {showHelpButtons && (
-                    <HelpButton
-                      helpContent={getHelpContent('about_mirrorengine')!}
-                      size={18}
-                      style={styles.helpButton}
-                    />
-                  )}
+              <TouchableOpacity style={styles.option} onPress={() => navigation.navigate('MemoryVault')}>
+                <View style={styles.optionContent}>
+                  <Text style={styles.memoryVaultIcon}>⭐</Text>
+                  <View style={styles.optionText}>
+                    <Text style={styles.optionTitle}>Memory Vault</Text>
+                    <Text style={styles.optionDescription}>
+                      Your treasured insights and breakthroughs
+                    </Text>
+                  </View>
                 </View>
-                <Text style={styles.optionDescription}>
-                  Version 0.0.1 • {stats.currentStreak} day practice
-                </Text>
-              </View>
-            </View>
-          </View>
+                <Ionicons name="chevron-forward" size={20} color="#ccc" />
+              </TouchableOpacity>
 
-          {/* Onboarding Button */}
-          <TouchableOpacity style={styles.option} onPress={resetOnboarding}>
-            <View style={styles.optionContent}>
-              <Ionicons name="school-outline" size={24} color="#3399ff" />
-              <View style={styles.optionText}>
-                <View style={styles.optionTitleRow}>
-                  <Text style={styles.optionTitle}>Revisit Onboarding</Text>
-                  {showHelpButtons && (
-                    <HelpButton
-                      helpContent={getHelpContent('onboarding_revisit')!}
-                      size={18}
-                      style={styles.helpButton}
-                    />
-                  )}
+              <TouchableOpacity style={styles.option} onPress={() => navigation.navigate('QuarterlyArchive')}>
+                <View style={styles.optionContent}>
+                  <Text style={styles.quarterlyArchiveIcon}>📅</Text>
+                  <View style={styles.optionText}>
+                    <Text style={styles.optionTitle}>Quarterly Review Archive</Text>
+                    <Text style={styles.optionDescription}>
+                      Your seasonal reflections and growth journey
+                    </Text>
+                  </View>
                 </View>
-                <Text style={styles.optionDescription}>
-                  {onboardingCompletionDate 
-                    ? `Completed ${new Date(onboardingCompletionDate).toLocaleDateString()}`
-                    : 'Learn about OWNLY features'
+                <Ionicons name="chevron-forward" size={20} color="#ccc" />
+              </TouchableOpacity>
+
+              <View style={styles.option}>
+                <View style={styles.optionContent}>
+                  <Ionicons name="eye-off-outline" size={24} color="#666" />
+                  <View style={styles.optionText}>
+                    <Text style={styles.optionTitle}>Default Entry Privacy</Text>
+                    <Text style={styles.optionDescription}>
+                      New entries are {settings.defaultEntryPrivacy === 'private' ? 'private' : 'open'}
+                    </Text>
+                  </View>
+                </View>
+                <Switch
+                  value={settings.defaultEntryPrivacy === 'private'}
+                  onValueChange={(value) => 
+                    handleSettingChange('defaultEntryPrivacy', value ? 'private' : 'open')
                   }
-                </Text>
+                  trackColor={{ false: '#ccc', true: '#81c784' }}
+                  thumbColor={settings.defaultEntryPrivacy === 'private' ? '#4caf50' : '#f4f3f4'}
+                />
+              </View>
+
+              <TouchableOpacity style={styles.option} onPress={clearAllData}>
+                <View style={styles.optionContent}>
+                  <Ionicons name="trash-outline" size={24} color="#ff3333" />
+                  <View style={styles.optionText}>
+                    <Text style={[styles.optionTitle, { color: '#ff3333' }]}>Clear All Data</Text>
+                    <Text style={styles.optionDescription}>Permanently delete everything</Text>
+                  </View>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color="#ccc" />
+              </TouchableOpacity>
+
+              {/* Load Test Data Section */}
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Testing & Development</Text>
+                <LoadTestButton onDataGenerated={() => {
+                  loadSettings();
+                  loadStats();
+                  checkForUnlocks();
+                }} />
               </View>
             </View>
-            <Ionicons name="chevron-forward" size={20} color="#ccc" />
-          </TouchableOpacity>
-        </View>
+
+            {/* Additional Notifications */}
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Additional Notifications</Text>
+              
+              <View style={styles.option}>
+                <View style={styles.optionContent}>
+                  <Ionicons name="leaf-outline" size={24} color="#66bb6a" />
+                  <View style={styles.optionText}>
+                    <Text style={styles.optionTitle}>Gentle Nudges</Text>
+                    <Text style={styles.optionDescription}>
+                      When reflection depth decreases
+                    </Text>
+                  </View>
+                </View>
+                <Switch
+                  value={settings.gentleNudgeEnabled}
+                  onValueChange={(value) => handleSettingChange('gentleNudgeEnabled', value)}
+                  trackColor={{ false: '#ccc', true: '#81c784' }}
+                  thumbColor={settings.gentleNudgeEnabled ? '#4caf50' : '#f4f3f4'}
+                />
+              </View>
+
+              <View style={styles.option}>
+                <View style={styles.optionContent}>
+                  <Ionicons name="heart-outline" size={24} color="#e91e63" />
+                  <View style={styles.optionText}>
+                    <Text style={styles.optionTitle}>Emotional Check-ins</Text>
+                    <Text style={styles.optionDescription}>
+                      Context-aware wellness reminders
+                    </Text>
+                  </View>
+                </View>
+                <Switch
+                  value={settings.emotionalCheckInEnabled}
+                  onValueChange={(value) => handleSettingChange('emotionalCheckInEnabled', value)}
+                  trackColor={{ false: '#ccc', true: '#81c784' }}
+                  thumbColor={settings.emotionalCheckInEnabled ? '#4caf50' : '#f4f3f4'}
+                />
+              </View>
+
+              {(settings.dailyReminderEnabled || settings.gentleNudgeEnabled || settings.emotionalCheckInEnabled) && (
+                <TouchableOpacity style={styles.option} onPress={() => {
+                  Alert.alert(
+                    'Notification Tone',
+                    'Choose your reminder style:',
+                    [
+                      { text: 'Gentle', onPress: () => handleSettingChange('notificationTone', 'gentle') },
+                      { text: 'Mindful', onPress: () => handleSettingChange('notificationTone', 'mindful') },
+                      { text: 'Silent', onPress: () => handleSettingChange('notificationTone', 'silent') },
+                      { text: 'Cancel', style: 'cancel' }
+                    ]
+                  );
+                }}>
+                  <View style={styles.optionContent}>
+                    <Ionicons name="musical-notes-outline" size={24} color="#3399ff" />
+                    <View style={styles.optionText}>
+                      <Text style={styles.optionTitle}>Notification Tone</Text>
+                      <Text style={styles.optionDescription}>
+                        {settings.notificationTone.charAt(0).toUpperCase() + settings.notificationTone.slice(1)}
+                      </Text>
+                    </View>
+                  </View>
+                  <Ionicons name="chevron-forward" size={20} color="#ccc" />
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {/* Progressive Features */}
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Progressive Features</Text>
+              
+              <TouchableOpacity 
+                style={styles.option} 
+                onPress={() => setShowFeatureModal(true)}
+              >
+                <View style={styles.optionContent}>
+                  <Ionicons name="lock-open-outline" size={24} color="#ff9800" />
+                  <View style={styles.optionText}>
+                    <Text style={styles.optionTitle}>Feature Unlocks</Text>
+                    <Text style={styles.optionDescription}>
+                      Discover new ways to explore
+                    </Text>
+                  </View>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color="#ccc" />
+              </TouchableOpacity>
+
+              <TouchableOpacity 
+                style={styles.option} 
+                onPress={() => {
+                  Alert.alert(
+                    '🌱 Growth Progress',
+                    'This feature is emerging as you continue your practice. It will reveal your unique growth trajectory through beautiful visualizations and personalized insights.\n\nKeep reflecting to unlock this experience.',
+                    [{ text: 'I\'m Excited!', style: 'default' }]
+                  );
+                }}
+              >
+                <View style={styles.optionContent}>
+                  <Ionicons name="trending-up-outline" size={24} color="#e0e0e0" />
+                  <View style={styles.optionText}>
+                    <Text style={[styles.optionTitle, { color: '#999' }]}>Growth Progress</Text>
+                    <Text style={styles.optionDescription}>
+                      Visualize your emotional journey over time
+                    </Text>
+                  </View>
+                </View>
+                <View style={styles.comingSoonBadge}>
+                  <Text style={styles.comingSoonText}>Emerging</Text>
+                </View>
+              </TouchableOpacity>
+
+              {settings.reflectionMode === 'deeper' && (
+                <>
+                  <View style={styles.option}>
+                    <View style={styles.optionContent}>
+                      <Ionicons name="eye-outline" size={24} color="#3399ff" />
+                      <View style={styles.optionText}>
+                        <Text style={styles.optionTitle}>Paradox Detection</Text>
+                        <Text style={styles.optionDescription}>
+                          Notice emotional contradictions
+                        </Text>
+                      </View>
+                    </View>
+                    <Switch
+                      value={settings.paradoxDetectionEnabled}
+                      onValueChange={(value) => handleSettingChange('paradoxDetectionEnabled', value)}
+                      trackColor={{ false: '#ccc', true: '#81c784' }}
+                      thumbColor={settings.paradoxDetectionEnabled ? '#4caf50' : '#f4f3f4'}
+                    />
+                  </View>
+
+                  <View style={styles.option}>
+                    <View style={styles.optionContent}>
+                      <Ionicons name="analytics-outline" size={24} color="#3399ff" />
+                      <View style={styles.optionText}>
+                        <Text style={styles.optionTitle}>Pattern Recognition</Text>
+                        <Text style={styles.optionDescription}>
+                          Discover recurring themes
+                        </Text>
+                      </View>
+                    </View>
+                    <Switch
+                      value={settings.themeDetectionEnabled}
+                      onValueChange={(value) => handleSettingChange('themeDetectionEnabled', value)}
+                      trackColor={{ false: '#ccc', true: '#81c784' }}
+                      thumbColor={settings.themeDetectionEnabled ? '#4caf50' : '#f4f3f4'}
+                    />
+                  </View>
+
+                  <View style={styles.option}>
+                    <View style={styles.optionContent}>
+                      <Ionicons name="rocket-outline" size={24} color="#9c27b0" />
+                      <View style={styles.optionText}>
+                        <Text style={styles.optionTitle}>Enhanced AI Mode</Text>
+                        <Text style={styles.optionDescription}>
+                          Deeper insights & predictive analysis
+                        </Text>
+                      </View>
+                    </View>
+                    <Switch
+                      value={settings.enhancedAIMode}
+                      onValueChange={(value) => handleSettingChange('enhancedAIMode', value)}
+                      trackColor={{ false: '#ccc', true: '#81c784' }}
+                      thumbColor={settings.enhancedAIMode ? '#4caf50' : '#f4f3f4'}
+                    />
+                  </View>
+                </>
+              )}
+            </View>
+
+            {/* Sound & Haptics */}
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Sound & Haptics</Text>
+              
+              <View style={styles.option}>
+                <View style={styles.optionContent}>
+                  <Ionicons name="volume-medium-outline" size={24} color="#ff9800" />
+                  <View style={styles.optionText}>
+                    <Text style={styles.optionTitle}>Sound Effects</Text>
+                    <Text style={styles.optionDescription}>
+                      {settings.soundEnabled ? 'Gentle ambient sounds' : 'All sounds disabled'}
+                    </Text>
+                  </View>
+                </View>
+                <Switch
+                  value={settings.soundEnabled || false}
+                  onValueChange={(value) => handleSettingChange('soundEnabled', value)}
+                  trackColor={{ false: '#ccc', true: '#ffb74d' }}
+                  thumbColor={settings.soundEnabled ? '#ff9800' : '#f4f3f4'}
+                />
+              </View>
+
+              {settings.soundEnabled && (
+                <>
+                  <View style={styles.option}>
+                    <View style={styles.optionContent}>
+                      <Ionicons name="musical-note-outline" size={24} color="#ff9800" />
+                      <View style={styles.optionText}>
+                        <Text style={styles.optionTitle}>Interaction Sounds</Text>
+                        <Text style={styles.optionDescription}>
+                          Soft chimes for mood selection
+                        </Text>
+                      </View>
+                    </View>
+                    <Switch
+                      value={settings.interactionSounds || false}
+                      onValueChange={(value) => handleSettingChange('interactionSounds', value)}
+                      trackColor={{ false: '#ccc', true: '#ffb74d' }}
+                      thumbColor={settings.interactionSounds ? '#ff9800' : '#f4f3f4'}
+                    />
+                  </View>
+
+                  <View style={styles.option}>
+                    <View style={styles.optionContent}>
+                      <Ionicons name="water-outline" size={24} color="#ff9800" />
+                      <View style={styles.optionText}>
+                        <Text style={styles.optionTitle}>Ambient Sounds</Text>
+                        <Text style={styles.optionDescription}>
+                          Mood-responsive background audio
+                        </Text>
+                      </View>
+                    </View>
+                    <Switch
+                      value={settings.ambientSounds || false}
+                      onValueChange={(value) => handleSettingChange('ambientSounds', value)}
+                      trackColor={{ false: '#ccc', true: '#ffb74d' }}
+                      thumbColor={settings.ambientSounds ? '#ff9800' : '#f4f3f4'}
+                    />
+                  </View>
+
+                  <TouchableOpacity 
+                    style={styles.option} 
+                    onPress={() => {
+                      Alert.alert('Volume Control', 'Volume control is available in your device settings');
+                    }}
+                  >
+                    <View style={styles.optionContent}>
+                      <Ionicons name="volume-low-outline" size={24} color="#ff9800" />
+                      <View style={styles.optionText}>
+                        <Text style={styles.optionTitle}>Sound Volume</Text>
+                        <Text style={styles.optionDescription}>
+                          {Math.round((settings.soundVolume || 0.3) * 100)}%
+                        </Text>
+                      </View>
+                    </View>
+                    <Ionicons name="chevron-forward" size={20} color="#ccc" />
+                  </TouchableOpacity>
+                </>
+              )}
+
+              <View style={styles.option}>
+                <View style={styles.optionContent}>
+                  <Ionicons name="phone-portrait-outline" size={24} color="#ff9800" />
+                  <View style={styles.optionText}>
+                    <Text style={styles.optionTitle}>Haptic Feedback</Text>
+                    <Text style={styles.optionDescription}>
+                      Gentle vibrations on interactions
+                    </Text>
+                  </View>
+                </View>
+                <Switch
+                  value={settings.hapticEnabled || false}
+                  onValueChange={(value) => handleSettingChange('hapticEnabled', value)}
+                  trackColor={{ false: '#ccc', true: '#ffb74d' }}
+                  thumbColor={settings.hapticEnabled ? '#ff9800' : '#f4f3f4'}
+                />
+              </View>
+            </View>
+
+            {/* Feature Insights */}
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Feature Insights</Text>
+              
+              <View style={styles.option}>
+                <View style={styles.optionContent}>
+                  <Ionicons name="bulb-outline" size={24} color="#ffc107" />
+                  <View style={styles.optionText}>
+                    <Text style={styles.optionTitle}>Discovery Hints</Text>
+                    <Text style={styles.optionDescription}>
+                      {discoveryEnabled ? 'Discover hidden features and tips' : 'Insights disabled'}
+                    </Text>
+                  </View>
+                  {showDiscoveryHint && (
+                    <DiscoveryIcon
+                      hint={DISCOVERY_HINTS.settings_exploration}
+                      onPress={() => {
+                        markHintShown('settings_exploration');
+                        setShowDiscoveryHint(false);
+                      }}
+                      size={18}
+                      style={styles.discoveryIcon}
+                    />
+                  )}
+                </View>
+                <Switch
+                  value={discoveryEnabled}
+                  onValueChange={async (value) => {
+                    setDiscoveryEnabledState(value);
+                    await setDiscoveryEnabled(value);
+                  }}
+                  trackColor={{ false: '#ccc', true: '#ffd54f' }}
+                  thumbColor={discoveryEnabled ? '#ffc107' : '#f4f3f4'}
+                />
+              </View>
+            </View>
+
+            {/* About */}
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>About</Text>
+              
+              <View style={styles.option}>
+                <View style={styles.optionContent}>
+                  <Ionicons name="information-circle-outline" size={24} color="#3399ff" />
+                  <View style={styles.optionText}>
+                    <Text style={styles.optionTitle}>OWNLY</Text>
+                    <Text style={styles.optionDescription}>
+                      Version 0.0.1 • {stats.currentStreak} day practice
+                    </Text>
+                  </View>
+                </View>
+              </View>
+
+              <TouchableOpacity style={styles.option} onPress={resetOnboarding}>
+                <View style={styles.optionContent}>
+                  <Ionicons name="school-outline" size={24} color="#3399ff" />
+                  <View style={styles.optionText}>
+                    <Text style={styles.optionTitle}>Revisit Onboarding</Text>
+                    <Text style={styles.optionDescription}>
+                      {onboardingCompletionDate 
+                        ? `Completed ${new Date(onboardingCompletionDate).toLocaleDateString()}`
+                        : 'Learn about OWNLY features'
+                      }
+                    </Text>
+                  </View>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color="#ccc" />
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+
+        {/* Loading Overlay */}
+        {loading && (
+          <View style={styles.loadingOverlay}>
+            <ActivityIndicator size="large" color="#3399ff" />
+            <Text style={styles.loadingText}>Processing...</Text>
+          </View>
+        )}
       </ScrollView>
 
       {/* Reflection Mode Modal */}
@@ -979,30 +893,24 @@ export default function SettingsScreen({ navigation }: any) {
                   >
                     <View style={styles.featureHeader}>
                       <Ionicons 
-                        name={isUnlocked ? 'lock-open' : 'lock-closed'} 
-                        size={20} 
-                        color={isUnlocked ? '#4caf50' : '#666'} 
+                        name={isUnlocked ? 'checkmark-circle' : 'lock-closed'} 
+                        size={24} 
+                        color={isUnlocked ? '#4caf50' : '#ccc'} 
                       />
-                      <Text style={[styles.featureName, isUnlocked && styles.featureNameUnlocked]}>
+                      <Text style={[styles.featureTitle, isUnlocked && styles.featureTitleUnlocked]}>
                         {feature.name}
                       </Text>
                     </View>
                     <Text style={styles.featureDescription}>{feature.description}</Text>
                     {!isUnlocked && (
-                      <View style={styles.progressContainer}>
-                        <View style={styles.progressBar}>
-                          <View 
-                            style={[styles.progressFill, { width: `${progress}%` }]} 
-                          />
-                        </View>
-                        <Text style={styles.progressText}>{progress}%</Text>
+                      <View style={styles.progressBar}>
+                        <View style={[styles.progressFill, { width: `${progress}%` }]} />
                       </View>
                     )}
                   </TouchableOpacity>
                 );
               })}
             </ScrollView>
-            
             <TouchableOpacity 
               style={styles.modalCloseButton}
               onPress={() => setShowFeatureModal(false)}
@@ -1013,10 +921,43 @@ export default function SettingsScreen({ navigation }: any) {
         </View>
       </Modal>
 
-      {loading && (
-        <View style={styles.loadingOverlay}>
-          <ActivityIndicator size="large" color="#3399ff" />
-        </View>
+      {/* Time Picker */}
+      {showTimePicker && (
+        <DateTimePicker
+          value={(() => {
+            try {
+              // Ensure we have a valid time string, default to current time if invalid
+              const timeString = settings.reminderTime || '12:00 PM';
+              const dateString = `2000-01-01T${timeString}`;
+              const date = new Date(dateString);
+              
+              // Check if the date is valid
+              if (isNaN(date.getTime())) {
+                // If invalid, use current time
+                return new Date();
+              }
+              
+              return date;
+            } catch (error) {
+              // Fallback to current time if any error occurs
+              return new Date();
+            }
+          })()}
+          mode="time"
+          is24Hour={false}
+          display="default"
+          onChange={(event, selectedDate) => {
+            setShowTimePicker(false);
+            if (selectedDate) {
+              const timeString = selectedDate.toLocaleTimeString('en-US', {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true
+              });
+              handleSettingChange('reminderTime', timeString);
+            }
+          }}
+        />
       )}
     </SafeAreaView>
   );
@@ -1039,6 +980,29 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: 'bold',
     color: '#333',
+  },
+  advancedToggle: {
+    backgroundColor: '#fff',
+    marginHorizontal: 20,
+    marginVertical: 10,
+    borderRadius: 12,
+    padding: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  advancedToggleContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  advancedToggleText: {
+    fontSize: 16,
+    color: '#666',
+    fontWeight: '500',
+    marginLeft: 8,
   },
   reflectionBanner: {
     backgroundColor: '#fff',
@@ -1130,6 +1094,11 @@ const styles = StyleSheet.create({
     width: 24,
     textAlign: 'center',
   },
+  quarterlyArchiveIcon: {
+    fontSize: 24,
+    width: 24,
+    textAlign: 'center',
+  },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -1203,13 +1172,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 8,
   },
-  featureName: {
+  featureTitle: {
     fontSize: 16,
     fontWeight: '600',
     color: '#333',
     marginLeft: 8,
   },
-  featureNameUnlocked: {
+  featureTitleUnlocked: {
     color: '#2e7d32',
   },
   featureDescription: {
@@ -1217,20 +1186,13 @@ const styles = StyleSheet.create({
     color: '#666',
     lineHeight: 20,
   },
-  progressContainer: {
+  progressBar: {
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: 8,
   },
-  progressBar: {
-    flex: 1,
-    height: 4,
-    backgroundColor: '#e0e0e0',
-    borderRadius: 2,
-    overflow: 'hidden',
-  },
   progressFill: {
-    height: '100%',
+    height: 4,
     backgroundColor: '#3399ff',
   },
   progressText: {
@@ -1247,6 +1209,11 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.9)',
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: 10,
+    fontSize: 16,
+    color: '#666',
   },
   comingSoonBadge: {
     backgroundColor: '#f3e5f5',
@@ -1271,4 +1238,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
+
 });

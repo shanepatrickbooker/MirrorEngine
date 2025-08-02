@@ -5,6 +5,7 @@ import { generatePersonalizedRecommendation } from '../utils/recommendations';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { saveStarredInsight } from '../utils/insightMemoryVault';
+import * as Animatable from 'react-native-animatable';
 
 const CHECKINS_KEY = 'checkins';
 
@@ -31,13 +32,23 @@ function isToday(dateString: string) {
   );
 }
 
+function isThisWeek(dateString: string) {
+  const today = new Date();
+  const date = new Date(dateString);
+  const startOfWeek = new Date(today);
+  startOfWeek.setDate(today.getDate() - today.getDay());
+  startOfWeek.setHours(0, 0, 0, 0);
+  
+  return date >= startOfWeek;
+}
+
 export default function InsightsScreen() {
   const navigation = useNavigation<any>();
   const [recommendation, setRecommendation] = useState<string | null>(null);
   const [todayCheckins, setTodayCheckins] = useState<any[]>([]);
-  const [weeklyData, setWeeklyData] = useState<any[]>([]);
+  const [thisWeekData, setThisWeekData] = useState<any[]>([]);
   const [showTodayLog, setShowTodayLog] = useState(false);
-  const [showWeeklySummary, setShowWeeklySummary] = useState(false);
+  const [weeklyInsights, setWeeklyInsights] = useState<any>(null);
 
   // Reload data every time the screen comes into focus
   useFocusEffect(
@@ -48,40 +59,176 @@ export default function InsightsScreen() {
         setRecommendation(generatePersonalizedRecommendation(checkins));
         setTodayCheckins(checkins.filter((c: any) => isToday(c.date)));
         
-        // Get last 7 days for weekly data
-        const sorted = [...checkins].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-        setWeeklyData(sorted.slice(-7));
+        // Get this week's data
+        const thisWeek = checkins.filter((c: any) => isThisWeek(c.date));
+        setThisWeekData(thisWeek);
+        
+        // Generate weekly insights
+        if (thisWeek.length > 0) {
+          const insights = generateWeeklyInsights(thisWeek);
+          setWeeklyInsights(insights);
+        }
       };
       loadData();
     }, [])
   );
 
-  return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#fff' }}>
-      <ScrollView contentContainerStyle={styles.container}>
-        <Text style={styles.title}>Insights & History</Text>
-        
-        {/* Quick Access Buttons */}
-        <View style={styles.buttonRow}>
-          <TouchableOpacity style={styles.accessButton} onPress={() => setShowTodayLog(true)}>
-            <Ionicons name="today-outline" size={24} color="#3399ff" />
-            <Text style={styles.buttonText}>Today's Check-ins</Text>
-          </TouchableOpacity>
-          
-          <TouchableOpacity style={styles.accessButton} onPress={() => setShowWeeklySummary(true)}>
-            <Ionicons name="calendar-outline" size={24} color="#3399ff" />
-            <Text style={styles.buttonText}>Weekly Summary</Text>
-          </TouchableOpacity>
-        </View>
+  const generateWeeklyInsights = (weekData: any[]) => {
+    const moodCounts: Record<string, number> = {};
+    const partCounts: Record<string, number> = {};
+    const bodyMapCount = weekData.filter(c => c.bodyMap).length;
+    const voiceCount = weekData.filter(c => c.entryType === 'voice').length;
+    
+    weekData.forEach(checkin => {
+      // Count moods
+      if (checkin.mood) {
+        moodCounts[checkin.mood] = (moodCounts[checkin.mood] || 0) + 1;
+      }
+      
+      // Count parts
+      if (checkin.partId) {
+        partCounts[checkin.partId] = (partCounts[checkin.partId] || 0) + 1;
+      }
+    });
 
-        {recommendation ? (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Personalized Recommendation</Text>
-            <Text style={styles.cardText}>{recommendation}</Text>
+    const mostCommonMood = Object.entries(moodCounts).sort((a, b) => b[1] - a[1])[0];
+    const mostCommonPart = Object.entries(partCounts).sort((a, b) => b[1] - a[1])[0];
+    
+    return {
+      totalCheckins: weekData.length,
+      mostCommonMood: mostCommonMood ? { mood: mostCommonMood[0], count: mostCommonMood[1] } : null,
+      mostCommonPart: mostCommonPart ? { partId: mostCommonPart[0], count: mostCommonPart[1] } : null,
+      bodyMapCount,
+      voiceCount,
+      moodCounts,
+      partCounts
+    };
+  };
+
+  const getPartName = (partId: string) => {
+    const partNames: Record<string, string> = {
+      'inner-critic': 'Inner Critic',
+      'inner-child': 'Inner Child',
+      'perfectionist': 'Perfectionist',
+      'protector': 'Protector',
+      'people-pleaser': 'People Pleaser',
+      'rebel': 'Inner Rebel',
+      'manager': 'Manager',
+      'firefighter': 'Firefighter',
+      'exile': 'Exile',
+      'self': 'True Self',
+    };
+    return partNames[partId] || partId;
+  };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#f8f9fa' }}>
+      <ScrollView contentContainerStyle={styles.container}>
+        <Text style={styles.title}>This Week's Insights</Text>
+        
+        {/* Today's Quick Access */}
+        <TouchableOpacity 
+          style={styles.todayCard} 
+          onPress={() => setShowTodayLog(true)}
+        >
+          <View style={styles.todayHeader}>
+            <Ionicons name="today-outline" size={24} color="#3399ff" />
+            <Text style={styles.todayTitle}>Today's Check-ins</Text>
+            <Text style={styles.todayCount}>({todayCheckins.length})</Text>
           </View>
-        ) : (
-          <Text style={styles.placeholder}>Start journaling to receive personalized advice!</Text>
+          {todayCheckins.length > 0 && (
+            <Text style={styles.todayPreview}>
+              {todayCheckins.length} reflection{todayCheckins.length !== 1 ? 's' : ''} today
+            </Text>
+          )}
+        </TouchableOpacity>
+
+        {/* Weekly Summary */}
+        {weeklyInsights && (
+          <Animatable.View animation="fadeInUp" delay={200} style={styles.weeklyCard}>
+            <Text style={styles.cardTitle}>📊 This Week at a Glance</Text>
+            
+            <View style={styles.statsGrid}>
+              <View style={styles.statItem}>
+                <Text style={styles.statNumber}>{weeklyInsights.totalCheckins}</Text>
+                <Text style={styles.statLabel}>Total Check-ins</Text>
+              </View>
+              
+              {weeklyInsights.bodyMapCount > 0 && (
+                <View style={styles.statItem}>
+                  <Text style={styles.statNumber}>{weeklyInsights.bodyMapCount}</Text>
+                  <Text style={styles.statLabel}>Body Maps</Text>
+                </View>
+              )}
+              
+              {weeklyInsights.voiceCount > 0 && (
+                <View style={styles.statItem}>
+                  <Text style={styles.statNumber}>{weeklyInsights.voiceCount}</Text>
+                  <Text style={styles.statLabel}>Voice Entries</Text>
+                </View>
+              )}
+            </View>
+
+            {/* Mood Summary */}
+            {weeklyInsights.mostCommonMood && (
+              <View style={styles.insightRow}>
+                <Text style={styles.insightLabel}>Most Common Mood:</Text>
+                <View style={styles.insightValue}>
+                  <Text style={styles.moodEmoji}>
+                    {moods.find(m => m.value === weeklyInsights.mostCommonMood.mood)?.emoji}
+                  </Text>
+                  <Text style={styles.insightText}>
+                    {moods.find(m => m.value === weeklyInsights.mostCommonMood.mood)?.label}
+                  </Text>
+                </View>
+              </View>
+            )}
+
+            {/* Parts Summary */}
+            {weeklyInsights.mostCommonPart && (
+              <View style={styles.insightRow}>
+                <Text style={styles.insightLabel}>Most Active Part:</Text>
+                <Text style={styles.insightText}>
+                  {getPartName(weeklyInsights.mostCommonPart.partId)}
+                </Text>
+              </View>
+            )}
+          </Animatable.View>
         )}
+
+        {/* Personalized Recommendation */}
+        {recommendation ? (
+          <Animatable.View animation="fadeInUp" delay={400} style={styles.recommendationCard}>
+            <Text style={styles.cardTitle}>💡 Personalized Insight</Text>
+            <Text style={styles.recommendationText}>{recommendation}</Text>
+          </Animatable.View>
+        ) : (
+          <Animatable.View animation="fadeInUp" delay={400} style={styles.placeholderCard}>
+            <Text style={styles.placeholderText}>Start journaling to receive personalized insights!</Text>
+          </Animatable.View>
+        )}
+
+        {/* View History Button */}
+        <Animatable.View animation="fadeInUp" delay={600}>
+          <TouchableOpacity 
+            style={styles.historyButton}
+            onPress={() => navigation.navigate('InsightsHistory')}
+          >
+            <Ionicons name="archive-outline" size={20} color="#fff" />
+            <Text style={styles.historyButtonText}>View Full History</Text>
+          </TouchableOpacity>
+        </Animatable.View>
+
+        {/* Voice Reflections Button */}
+        <Animatable.View animation="fadeInUp" delay={700}>
+          <TouchableOpacity 
+            style={styles.voiceHistoryButton}
+            onPress={() => navigation.navigate('AudioRecordingsHistory')}
+          >
+            <Ionicons name="mic-outline" size={20} color="#fff" />
+            <Text style={styles.voiceHistoryButtonText}>Voice Reflections 🎤</Text>
+          </TouchableOpacity>
+        </Animatable.View>
       </ScrollView>
 
       {/* Today's Check-ins Modal */}
@@ -160,43 +307,6 @@ export default function InsightsScreen() {
           </Pressable>
         </SafeAreaView>
       </Modal>
-
-      {/* Weekly Summary Modal */}
-      <Modal
-        visible={showWeeklySummary}
-        animationType="slide"
-        onRequestClose={() => setShowWeeklySummary(false)}
-      >
-        <SafeAreaView style={styles.modalContainer}>
-          <Text style={styles.modalTitle}>Weekly Mood Summary</Text>
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 32 }}>
-            {/* Timeline */}
-            <View style={styles.timelineRow}>
-              {weeklyData.map((d, i) => (
-                <View key={i} style={styles.timelineItem}>
-                  <Text style={styles.timelineEmoji}>{moods.find(m => m.value === d.mood)?.emoji}</Text>
-                  <Text style={styles.timelineDay}>{new Date(d.date).toLocaleDateString(undefined, { weekday: 'short' })}</Text>
-                </View>
-              ))}
-            </View>
-            
-            {/* Mood counts */}
-            <View style={styles.countsRow}>
-              {moods.filter(mood => weeklyData.some(d => d.mood === mood.value)).map(mood => (
-                <View key={mood.value} style={styles.countItem}>
-                  <Text style={styles.countEmoji}>{mood.emoji}</Text>
-                  <Text style={styles.countText}>
-                    {weeklyData.filter(d => d.mood === mood.value).length}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          </ScrollView>
-          <Pressable style={styles.closeButton} onPress={() => setShowWeeklySummary(false)}>
-            <Text style={styles.closeButtonText}>Close</Text>
-          </Pressable>
-        </SafeAreaView>
-      </Modal>
     </SafeAreaView>
   );
 }
@@ -204,7 +314,7 @@ export default function InsightsScreen() {
 const styles = StyleSheet.create({
   container: {
     padding: 24,
-    backgroundColor: '#fff',
+    backgroundColor: '#f8f9fa',
     flexGrow: 1,
   },
   title: {
@@ -214,29 +324,38 @@ const styles = StyleSheet.create({
     marginBottom: 18,
     textAlign: 'center',
   },
-  buttonRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  todayCard: {
+    backgroundColor: '#fff',
+    borderRadius: 14,
+    padding: 20,
     marginBottom: 24,
-    gap: 12,
+    shadowColor: '#3399ff',
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 2,
   },
-  accessButton: {
-    flex: 1,
-    backgroundColor: '#f8fbff',
-    borderRadius: 12,
-    padding: 16,
+  todayHeader: {
+    flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#e0e9f5',
+    marginBottom: 8,
   },
-  buttonText: {
-    fontSize: 14,
+  todayTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
     color: '#3399ff',
-    marginTop: 8,
-    fontWeight: '600',
+    marginLeft: 8,
   },
-  card: {
-    backgroundColor: '#eaf6ff',
+  todayCount: {
+    fontSize: 14,
+    color: '#888',
+    marginLeft: 4,
+  },
+  todayPreview: {
+    fontSize: 14,
+    color: '#888',
+  },
+  weeklyCard: {
+    backgroundColor: '#fff',
     borderRadius: 14,
     padding: 20,
     marginBottom: 24,
@@ -249,17 +368,112 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
     color: '#1abc9c',
-    marginBottom: 6,
+    marginBottom: 12,
   },
-  cardText: {
+  statsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-around',
+    marginBottom: 18,
+  },
+  statItem: {
+    alignItems: 'center',
+    marginHorizontal: 10,
+    marginVertical: 8,
+  },
+  statNumber: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#3399ff',
+  },
+  statLabel: {
+    fontSize: 14,
+    color: '#888',
+    marginTop: 4,
+  },
+  insightRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  insightLabel: {
+    fontSize: 14,
+    color: '#444',
+    fontWeight: '600',
+    marginRight: 8,
+  },
+  insightValue: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  moodEmoji: {
+    fontSize: 20,
+    marginRight: 4,
+  },
+  insightText: {
+    fontSize: 14,
+    color: '#888',
+  },
+  recommendationCard: {
+    backgroundColor: '#eaf6ff',
+    borderRadius: 14,
+    padding: 20,
+    marginBottom: 24,
+    shadowColor: '#3399ff',
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  recommendationText: {
     fontSize: 15,
     color: '#444',
   },
-  placeholder: {
+  placeholderCard: {
+    backgroundColor: '#f8f9fa',
+    borderRadius: 14,
+    padding: 20,
+    marginBottom: 24,
+    shadowColor: '#3399ff',
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  placeholderText: {
     fontSize: 15,
     color: '#aaa',
     textAlign: 'center',
-    marginTop: 32,
+  },
+  historyButton: {
+    backgroundColor: '#3399ff',
+    borderRadius: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 30,
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginTop: 10,
+  },
+  historyButtonText: {
+    color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 16,
+    marginLeft: 8,
+  },
+  voiceHistoryButton: {
+    backgroundColor: '#9c27b0',
+    borderRadius: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 30,
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginTop: 10,
+  },
+  voiceHistoryButtonText: {
+    color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 16,
+    marginLeft: 8,
   },
   modalContainer: {
     flex: 1,
@@ -285,19 +499,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderColor: '#f0f0f0',
     gap: 8,
-  },
-  checkinContent: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  checkinStarButton: {
-    padding: 8,
-    marginLeft: 8,
-  },
-  starIcon: {
-    fontSize: 20,
   },
   checkinContent: {
     flex: 1,
@@ -345,41 +546,5 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontWeight: 'bold',
     fontSize: 16,
-  },
-  timelineRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 24,
-    paddingHorizontal: 8,
-  },
-  timelineItem: {
-    alignItems: 'center',
-    flex: 1,
-  },
-  timelineEmoji: {
-    fontSize: 28,
-  },
-  timelineDay: {
-    fontSize: 12,
-    color: '#888',
-    marginTop: 4,
-  },
-  countsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 16,
-  },
-  countItem: {
-    alignItems: 'center',
-    minWidth: 60,
-  },
-  countEmoji: {
-    fontSize: 24,
-  },
-  countText: {
-    fontSize: 14,
-    color: '#444',
-    marginTop: 4,
   },
 });

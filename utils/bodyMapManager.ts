@@ -4,7 +4,7 @@ export interface BodyMap {
   entryId: string;
   timestamp: string;
   zones: Array<{
-    area: 'head' | 'heart' | 'core' | 'ground';
+    area: 'head' | 'neck' | 'shoulders' | 'chest' | 'stomach' | 'back' | 'arms' | 'legs';
     sensation: 'activated' | 'heavy' | 'moving' | 'quiet';
   }>;
 }

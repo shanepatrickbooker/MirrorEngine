@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   TouchableOpacity,
@@ -10,6 +10,8 @@ import {
   Alert
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { audioRecorder } from '../utils/audioManager';
+import VoicePlayback from './VoicePlayback';
 
 interface VoiceRecorderProps {
   isRecording: boolean;
@@ -27,6 +29,9 @@ export default function VoiceRecorder({
   isRestMode = false
 }: VoiceRecorderProps) {
   const pulseAnim = useRef(new Animated.Value(1)).current;
+  const [recordingPath, setRecordingPath] = useState<string | null>(null);
+  const [recordingDuration, setRecordingDuration] = useState(0);
+  const [showPlayback, setShowPlayback] = useState(false);
 
   useEffect(() => {
     if (isRecording) {
@@ -73,13 +78,38 @@ export default function VoiceRecorder({
   };
 
   const handlePress = async () => {
-    // TEMPORARILY DISABLED: Audio recording functionality
-    // This is just for testing voice icon display
-    if (isRecording) {
-      onStopRecording();
-    } else {
-      // Mock recording start - just call the callback
-      onStartRecording();
+    try {
+      if (isRecording) {
+        console.log('Stopping voice recording via parent...');
+        // Let the parent handle the stop recording logic
+        onStopRecording();
+      } else {
+        console.log('Starting voice recording...');
+        
+        // Request permission first
+        const hasPermission = await requestMicrophonePermission();
+        if (!hasPermission) {
+          Alert.alert('Permission Required', 'Microphone permission is required to record voice entries.');
+          return;
+        }
+
+        // Reset playback state
+        setShowPlayback(false);
+        setRecordingPath(null);
+        setRecordingDuration(0);
+
+        // Start recording
+        const path = await audioRecorder.startRecording((duration) => {
+          console.log('Recording duration update:', duration);
+          // You can add duration update logic here if needed
+        });
+        
+        console.log('Voice recording started:', path);
+        onStartRecording();
+      }
+    } catch (error) {
+      console.error('Voice recording error:', error);
+      Alert.alert('Recording Error', 'Failed to record audio. Please try again.');
     }
   };
 
@@ -88,6 +118,36 @@ export default function VoiceRecorder({
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
+
+  // Show playback component if we have a recording
+  if (showPlayback && recordingPath) {
+    return (
+      <View style={styles.container}>
+        <VoicePlayback
+          recordingPath={recordingPath}
+          duration={recordingDuration}
+          isRestMode={isRestMode}
+        />
+        <TouchableOpacity 
+          onPress={() => {
+            setShowPlayback(false);
+            setRecordingPath(null);
+            setRecordingDuration(0);
+          }}
+          style={[styles.newRecordingButton, isRestMode && styles.newRecordingButtonRestMode]}
+        >
+          <Ionicons 
+            name="mic" 
+            size={16} 
+            color={isRestMode ? '#9b88a5' : '#3399ff'}
+          />
+          <Text style={[styles.newRecordingText, isRestMode && styles.newRecordingTextRestMode]}>
+            New Recording
+          </Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -173,30 +233,55 @@ const styles = StyleSheet.create({
     borderColor: '#ff4444',
   },
   micButtonRestMode: {
-    backgroundColor: '#2a2331',
+    backgroundColor: '#f8f5ff',
     borderColor: '#9b88a5',
   },
   recordingInfo: {
-    flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 12,
   },
   waveform: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    height: 40,
+    alignItems: 'flex-end',
+    gap: 2,
   },
   waveBar: {
-    width: 4,
-    backgroundColor: '#ff4444',
+    width: 3,
+    backgroundColor: '#3399ff',
     borderRadius: 2,
   },
   duration: {
     fontSize: 14,
     color: '#666',
-    marginTop: 4,
+    fontWeight: '500',
   },
   durationRestMode: {
+    color: '#9b88a5',
+  },
+  newRecordingButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    backgroundColor: '#f0f7ff',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#3399ff',
+    marginTop: 12,
+  },
+  newRecordingButtonRestMode: {
+    backgroundColor: '#f8f5ff',
+    borderColor: '#9b88a5',
+  },
+  newRecordingText: {
+    fontSize: 14,
+    color: '#3399ff',
+    fontWeight: '500',
+  },
+  newRecordingTextRestMode: {
     color: '#9b88a5',
   },
 });

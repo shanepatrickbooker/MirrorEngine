@@ -302,13 +302,13 @@ const ProgressScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                 )}
                 {practiceStats.totalCheckins >= 30 && (
                   <View style={styles.milestone}>
-                    <Ionicons name="butterfly" size={20} color="#9c27b0" />
+                    <Ionicons name="leaf" size={20} color="#9c27b0" />
                     <Text style={styles.milestoneText}>Deepening practice</Text>
                   </View>
                 )}
                 {practiceStats.totalCheckins >= 50 && (
                   <View style={styles.milestone}>
-                    <Ionicons name="flower" size={20} color="#ff9800" />
+                    <Ionicons name="rose" size={20} color="#ff9800" />
                     <Text style={styles.milestoneText}>Blossoming wisdom</Text>
                   </View>
                 )}
@@ -588,6 +588,92 @@ const ProgressScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                 <Text style={styles.bodyMapHistoryTitle}>Body Map History</Text>
                 <Text style={styles.bodyMapHistorySubtitle}>
                   View your body awareness patterns over time
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color="#ccc" />
+            </View>
+          </TouchableOpacity>
+        </Animatable.View>
+
+        {/* Parts Work History Button */}
+        <Animatable.View animation="fadeInUp" delay={700} style={styles.card}>
+          <TouchableOpacity
+            style={styles.partsWorkHistoryButton}
+            onPress={() => navigation.navigate('PartsWorkHistory')}
+          >
+            <View style={styles.partsWorkHistoryContent}>
+              <View style={styles.partsWorkHistoryIcon}>
+                <Text style={styles.partsWorkHistoryEmoji}>🎭</Text>
+              </View>
+              <View style={styles.partsWorkHistoryText}>
+                <Text style={styles.partsWorkHistoryTitle}>Parts Work History</Text>
+                <Text style={styles.partsWorkHistorySubtitle}>
+                  View your inner parts patterns over time
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color="#ccc" />
+            </View>
+          </TouchableOpacity>
+        </Animatable.View>
+
+        {/* Visualize Your Journey Section */}
+        <Animatable.View animation="fadeInUp" delay={800} style={styles.card}>
+          <View style={styles.sectionHeader}>
+            <Ionicons name="analytics-outline" size={24} color="#9c27b0" />
+            <Text style={styles.sectionTitle}>Visualize Your Journey</Text>
+          </View>
+          
+          {/* Mood Rhythm Button */}
+          <TouchableOpacity
+            style={styles.moodRhythmButton}
+            onPress={() => navigation.navigate('MoodRhythm')}
+          >
+            <View style={styles.moodRhythmContent}>
+              <View style={styles.moodRhythmIcon}>
+                <Ionicons name="pulse" size={24} color="#3399ff" />
+              </View>
+              <View style={styles.moodRhythmText}>
+                <Text style={styles.moodRhythmTitle}>Mood Rhythms</Text>
+                <Text style={styles.moodRhythmSubtitle}>
+                  See your emotional patterns over time
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color="#ccc" />
+            </View>
+          </TouchableOpacity>
+
+          {/* Growth Garden Button */}
+          <TouchableOpacity
+            style={styles.growthGardenButton}
+            onPress={() => navigation.navigate('GrowthGarden')}
+          >
+            <View style={styles.growthGardenContent}>
+              <View style={styles.growthGardenIcon}>
+                <Text style={styles.growthGardenEmoji}>🌱</Text>
+              </View>
+              <View style={styles.growthGardenText}>
+                <Text style={styles.growthGardenTitle}>Your Growth Garden</Text>
+                <Text style={styles.growthGardenSubtitle}>
+                  Watch your personal growth bloom
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color="#ccc" />
+            </View>
+          </TouchableOpacity>
+
+          {/* Energy Topology Button */}
+          <TouchableOpacity
+            style={styles.energyTopologyButton}
+            onPress={() => navigation.navigate('EnergyTopology')}
+          >
+            <View style={styles.energyTopologyContent}>
+              <View style={styles.energyTopologyIcon}>
+                <Text style={styles.energyTopologyEmoji}>🏔️</Text>
+              </View>
+              <View style={styles.energyTopologyText}>
+                <Text style={styles.energyTopologyTitle}>Energy Topology</Text>
+                <Text style={styles.energyTopologySubtitle}>
+                  Your energy landscape over time
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={20} color="#ccc" />
@@ -1103,6 +1189,182 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   bodyMapHistorySubtitle: {
+    fontSize: 14,
+    color: '#666',
+  },
+  
+  // Parts Work History Button Styles
+  partsWorkHistoryButton: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  partsWorkHistoryContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  partsWorkHistoryIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#fff0f5',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 16,
+  },
+  partsWorkHistoryEmoji: {
+    fontSize: 24,
+  },
+  partsWorkHistoryText: {
+    flex: 1,
+  },
+  partsWorkHistoryTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 4,
+  },
+  partsWorkHistorySubtitle: {
+    fontSize: 14,
+    color: '#666',
+  },
+  
+  // Visualize Your Journey Section Styles
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 20,
+    gap: 12,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#333',
+  },
+  
+  // Mood Rhythm Button Styles
+  moodRhythmButton: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  moodRhythmContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  moodRhythmIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#f0f8ff',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 16,
+  },
+  moodRhythmText: {
+    flex: 1,
+  },
+  moodRhythmTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 4,
+  },
+  moodRhythmSubtitle: {
+    fontSize: 14,
+    color: '#666',
+  },
+  
+  // Growth Garden Button Styles
+  growthGardenButton: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 20,
+    marginTop: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  growthGardenContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  growthGardenIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#f0fff0',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 16,
+  },
+  growthGardenEmoji: {
+    fontSize: 24,
+  },
+  growthGardenText: {
+    flex: 1,
+  },
+  growthGardenTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 4,
+  },
+  growthGardenSubtitle: {
+    fontSize: 14,
+    color: '#666',
+  },
+
+  // Energy Topology Button Styles
+  energyTopologyButton: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 20,
+    marginTop: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  energyTopologyContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  energyTopologyIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#f0f8ff',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 16,
+  },
+  energyTopologyEmoji: {
+    fontSize: 24,
+  },
+  energyTopologyText: {
+    flex: 1,
+  },
+  energyTopologyTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 4,
+  },
+  energyTopologySubtitle: {
     fontSize: 14,
     color: '#666',
   },

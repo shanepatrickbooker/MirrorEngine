@@ -24,11 +24,22 @@ import QuarterlyReviewScreen from './screens/QuarterlyReviewScreen';
 import QuarterlySummaryScreen from './screens/QuarterlySummaryScreen';
 import MemoryVaultScreen from './screens/MemoryVaultScreen';
 import BodyMapHistoryScreen from './screens/BodyMapHistoryScreen';
+import PartsWorkHistoryScreen from './screens/PartsWorkHistoryScreen';
+import QuarterlyArchiveScreen from './screens/QuarterlyArchiveScreen';
+import WeeklySummaryArchiveScreen from './screens/WeeklySummaryArchiveScreen';
+import InsightsHistoryScreen from './screens/InsightsHistoryScreen';
+import MoodRhythmScreen from './screens/MoodRhythmScreen';
+import GrowthGardenScreen from './screens/GrowthGardenScreen';
+import AudioRecordingsHistory from './screens/AudioRecordingsHistory';
 import OnboardingScreen from './screens/OnboardingScreen';
+import EnergyTopologyScreen from './screens/EnergyTopologyScreen';
 
 // Import voice components
 import VoiceRecorder from './components/VoiceRecorder';
 import VoiceOptionsModal from './components/VoiceOptionsModal';
+
+// Import photo components
+import PhotoPicker from './components/PhotoPicker';
 
 // Import body mapping components
 import BodyMapScreen from './components/BodyMapScreen';
@@ -36,6 +47,7 @@ import { saveBodyMap, BodyMap } from './utils/bodyMapManager';
 
 // Import parts components
 import PartSelector from './components/PartSelector';
+import PartsSelectionScreen from './components/PartsSelectionScreen';
 import { initializeParts, shouldShowPartsFeature } from './utils/partsManager';
 
 // Import shared utils
@@ -71,13 +83,14 @@ import {
   shouldShowDiscoveryHints,
   shouldShowHelpButtons 
 } from './utils/onboardingIntegration';
-// TEMPORARILY DISABLED: Audio functionality for testing
-// import { 
-//   AudioRecorder, 
-//   saveAudioRecording, 
-//   transcribeAudio,
-//   VoiceRecording 
-// } from './utils/audioManager';
+// Audio functionality
+import { 
+  audioRecorder, 
+  saveAudioRecording, 
+  transcribeAudio,
+  VoiceRecording,
+  cleanupInvalidAudioFiles
+} from './utils/audioManager';
 
 const Tab = createBottomTabNavigator();
 const Stack = createStackNavigator();
@@ -208,6 +221,9 @@ function RootNavigator() {
       } else {
         setHasCompletedOnboarding(false);
       }
+      
+      // Clean up invalid audio files on app startup
+      await cleanupInvalidAudioFiles();
     } catch (error) {
       console.log('Error checking onboarding status:', error);
       setHasCompletedOnboarding(false);
@@ -297,6 +313,46 @@ function RootNavigator() {
             component={BodyMapHistoryScreen}
             options={{ title: 'Body Map History' }}
           />
+          <Stack.Screen 
+            name="PartsWorkHistory" 
+            component={PartsWorkHistoryScreen}
+            options={{ title: 'Parts Work History' }}
+          />
+          <Stack.Screen 
+            name="QuarterlyArchive" 
+            component={QuarterlyArchiveScreen}
+            options={{ title: 'Quarterly Review Archive' }}
+          />
+          <Stack.Screen 
+            name="WeeklySummaryArchive" 
+            component={WeeklySummaryArchiveScreen}
+            options={{ title: 'Weekly Summary Archive' }}
+          />
+          <Stack.Screen 
+            name="InsightsHistory" 
+            component={InsightsHistoryScreen}
+            options={{ title: 'Reflection History' }}
+          />
+          <Stack.Screen 
+            name="MoodRhythm" 
+            component={MoodRhythmScreen}
+            options={{ title: 'Mood Rhythm' }}
+          />
+          <Stack.Screen 
+            name="GrowthGarden" 
+            component={GrowthGardenScreen}
+            options={{ title: 'Growth Garden' }}
+          />
+          <Stack.Screen 
+            name="AudioRecordingsHistory" 
+            component={AudioRecordingsHistory}
+            options={{ title: 'Voice Reflections' }}
+          />
+          <Stack.Screen 
+            name="EnergyTopology" 
+            component={EnergyTopologyScreen}
+            options={{ title: 'Energy Topology' }}
+          />
         </>
       )}
     </Stack.Navigator>
@@ -312,9 +368,10 @@ export default function App() {
 }
 
 // Move the old App content to a separate component that we'll use in HomeScreen
-export function CheckinFlow() {
+export function CheckinFlow({ mode, onComplete }: { mode?: 'quick' | 'full' | null; onComplete?: () => void }) {
   const navigation = useNavigation<any>();
   const [selectedMood, setSelectedMood] = useState<string | null>(null);
+  const [currentMode, setCurrentMode] = useState<'quick' | 'full'>(mode || 'full');
   const [thoughts, setThoughts] = useState('');
   const [reflection, setReflection] = useState('');
   const [showReflection, setShowReflection] = useState(false);
@@ -359,6 +416,9 @@ export function CheckinFlow() {
   const [showVoiceOptions, setShowVoiceOptions] = useState(false);
   const [transcribedText, setTranscribedText] = useState('');
   
+  // Photo states
+  const [photos, setPhotos] = useState<string[]>([]);
+  
   // TEMPORARILY DISABLED: Audio recorder instance
   // const audioRecorder = useRef(new AudioRecorder()).current;
 
@@ -369,6 +429,8 @@ export function CheckinFlow() {
   // Parts states
   const [showPartSelector, setShowPartSelector] = useState(false);
   const [showPartsFeature, setShowPartsFeature] = useState(false);
+  const [showPartsSelection, setShowPartsSelection] = useState(false);
+  const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
 
   // Helper to extract topic from entry
   function extractTopic(entry: any): string {
@@ -501,44 +563,66 @@ export function CheckinFlow() {
   
   // TEMPORARILY DISABLED: Voice recording handlers
   const handleStartRecording = async () => {
-    // Mock recording for testing voice icon display
-    setIsRecording(true);
-    setRecordingDuration(0);
-    setAudioPath('mock_audio_path');
-    
-    // Record feature usage for discovery hints
-    await recordFeatureUsage('voice_recording');
-    
-    // Simulate recording duration updates
-    const interval = setInterval(() => {
-      setRecordingDuration(prev => {
-        if (prev >= 30) {
-          clearInterval(interval);
-          return prev;
-        }
-        return prev + 1;
+    try {
+      console.log('Starting voice recording...');
+      setIsRecording(true);
+      setRecordingDuration(0);
+      
+      // Record feature usage for discovery hints
+      await recordFeatureUsage('voice_recording');
+      
+      // Start real recording
+      const audioPath = await audioRecorder.startRecording((duration) => {
+        setRecordingDuration(duration);
       });
-    }, 1000);
+      setAudioPath(audioPath);
+      
+      console.log('Voice recording started:', audioPath);
+    } catch (error) {
+      console.error('Failed to start recording:', error);
+      Alert.alert('Recording Error', 'Failed to start voice recording. Please try again.');
+      setIsRecording(false);
+    }
   };
   
   const handleStopRecording = async () => {
-    // Mock stop recording
-    setIsRecording(false);
-    setShowVoiceOptions(true);
+    try {
+      console.log('Stopping voice recording...');
+      setIsRecording(false);
+      
+      // Stop real recording
+      const result = await audioRecorder.stopRecording();
+      if (result) {
+        console.log('Voice recording stopped:', result);
+        setAudioPath(result.path);
+        setRecordingDuration(result.duration);
+        setShowVoiceOptions(true);
+      } else {
+        console.error('Failed to stop recording');
+        Alert.alert('Recording Error', 'Failed to stop recording. Please try again.');
+      }
+    } catch (error) {
+      console.error('Failed to stop recording:', error);
+      Alert.alert('Recording Error', 'Failed to stop recording. Please try again.');
+      setIsRecording(false);
+    }
   };
   
   const handleSaveVoiceOnly = async () => {
-    // Mock save voice only
-    const duration = recordingDuration >= 60 
-      ? `${Math.floor(recordingDuration / 60)}m ${recordingDuration % 60}s`
-      : `${recordingDuration}s`;
-    setReflection(`Voice reflection (${duration})`);
-    setShowVoiceOptions(false);
-    
-    // Save the check-in with mock voice reference
-    setTimeout(() => {
-      handleSave('mock_voice_id');
-    }, 100);
+    try {
+      console.log('Saving voice-only recording...');
+      setShowVoiceOptions(false);
+      
+      // Save the check-in with real voice reference
+      if (audioPath) {
+        handleSave(audioPath);
+      } else {
+        Alert.alert('Error', 'No audio recording found. Please try recording again.');
+      }
+    } catch (error) {
+      console.error('Failed to save voice recording:', error);
+      Alert.alert('Error', 'Failed to save voice recording. Please try again.');
+    }
   };
   
   const handleTranscribe = async () => {
@@ -560,14 +644,20 @@ export function CheckinFlow() {
     }, 2000);
   };
   
-  const handleRerecord = () => {
-    // Mock rerecord
-    setShowVoiceOptions(false);
-    setAudioPath(null);
-    setRecordingDuration(0);
-    setTranscribedText('');
-    // Start recording again
-    handleStartRecording();
+  const handleRerecord = async () => {
+    try {
+      console.log('Starting new recording...');
+      setShowVoiceOptions(false);
+      setAudioPath(null);
+      setRecordingDuration(0);
+      setTranscribedText('');
+      
+      // Start recording again
+      await handleStartRecording();
+    } catch (error) {
+      console.error('Failed to start new recording:', error);
+      Alert.alert('Recording Error', 'Failed to start new recording. Please try again.');
+    }
   };
 
   // Body mapping handlers
@@ -582,7 +672,8 @@ export function CheckinFlow() {
   const handleBodyMapSave = async (bodyMap: BodyMap) => {
     try {
       await saveBodyMap(bodyMap);
-      Alert.alert('🫀 Body Map Saved', 'Your body awareness has been recorded.');
+      // After body map, save the check-in with all data
+      handleSave();
     } catch (error) {
       console.error('Failed to save body map:', error);
       // Don't show error to user - body mapping is optional
@@ -630,6 +721,13 @@ export function CheckinFlow() {
 
   const handlePartSelectorClose = () => {
     setShowPartSelector(false);
+  };
+
+  const handlePartsSelectionSave = (partId: string | null) => {
+    setSelectedPartId(partId);
+    setShowPartsSelection(false);
+    // After parts selection, show body map
+    setShowBodyMap(true);
   };
 
   // Save check-in (always add, never overwrite)
@@ -728,6 +826,8 @@ export function CheckinFlow() {
       thoughts,
       promptUsed: insightPrompt?.promptId,
       insightTags: insightPrompt ? [insightPrompt.insightTag] : [],
+      // Add parts work metadata
+      partId: selectedPartId,
       // Add quarterly metadata
       quarterMetadata: {
         currentQuarter,
@@ -742,7 +842,9 @@ export function CheckinFlow() {
       // Add voice metadata
       entryType: voiceId ? 'voice' : 'text',
       voiceId: voiceId || null,
-      voiceDuration: voiceId ? recordingDuration : null
+      voiceDuration: voiceId ? recordingDuration : null,
+      // Add photo metadata
+      photos: photos.length > 0 ? photos : null
     };
     checkins.push(newCheckin);
     await AsyncStorage.setItem(CHECKINS_KEY, JSON.stringify(checkins));
@@ -836,6 +938,11 @@ export function CheckinFlow() {
         setShowPhrasePrompt(true);
       }
     }
+
+    // If in quick mode, call onComplete callback
+    if (currentMode === 'quick' && onComplete) {
+      onComplete();
+    }
   };
 
   // --- UI ---
@@ -898,6 +1005,57 @@ export function CheckinFlow() {
             <Text style={[styles.title, isRestMode && styles.titleRestMode]}>
               {isRestMode ? 'Take a moment to check in' : 'How are you feeling right now?'}
             </Text>
+
+            {/* Check-in Type Toggle */}
+            <Animatable.View animation="fadeInUp" delay={100} style={styles.checkinTypeContainer}>
+              <Text style={styles.checkinTypeLabel}>Check-in Type:</Text>
+              <View style={styles.checkinTypeToggle}>
+                <TouchableOpacity
+                  style={[
+                    styles.checkinTypeButton,
+                    currentMode === 'quick' && styles.checkinTypeButtonActive
+                  ]}
+                  onPress={() => setCurrentMode('quick')}
+                >
+                  <Ionicons 
+                    name="flash" 
+                    size={16} 
+                    color={currentMode === 'quick' ? '#fff' : '#666'} 
+                  />
+                  <Text style={[
+                    styles.checkinTypeButtonText,
+                    currentMode === 'quick' && styles.checkinTypeButtonTextActive
+                  ]}>
+                    Quick
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.checkinTypeButton,
+                    currentMode === 'full' && styles.checkinTypeButtonActive
+                  ]}
+                  onPress={() => setCurrentMode('full')}
+                >
+                  <Ionicons 
+                    name="compass" 
+                    size={16} 
+                    color={currentMode === 'full' ? '#fff' : '#666'} 
+                  />
+                  <Text style={[
+                    styles.checkinTypeButtonText,
+                    currentMode === 'full' && styles.checkinTypeButtonTextActive
+                  ]}>
+                    Full
+                  </Text>
+                </TouchableOpacity>
+              </View>
+              <Text style={styles.checkinTypeDescription}>
+                {currentMode === 'quick' 
+                  ? 'Just mood + optional note (30 seconds)' 
+                  : 'Complete reflection with Parts Work & Body Map (3-5 minutes)'
+                }
+              </Text>
+            </Animatable.View>
           {insight && !isRestMode && (
             <View style={styles.insightContainer}>
               <Text style={styles.insightText}>{insight}</Text>
@@ -1045,6 +1203,15 @@ export function CheckinFlow() {
                 />
               )}
             </View>
+            
+            {/* Photo Picker Option */}
+            <PhotoPicker
+              photos={photos}
+              onPhotosChange={setPhotos}
+              maxPhotos={3}
+              isRestMode={isRestMode}
+            />
+            
             {insightPrompt ? (
               <View style={styles.whisperOptions}>
                 <TouchableOpacity 
@@ -1080,6 +1247,15 @@ export function CheckinFlow() {
                 <Text style={styles.skipText}>Skip</Text>
               </TouchableOpacity>
             )}
+            
+            {showHelpButtons && (
+              <HelpButton
+                helpContent={getHelpContent('text_reflection')!}
+                isRestMode={isRestMode}
+                size={20}
+                style={styles.helpButton}
+              />
+            )}
           </View>
         )}
 
@@ -1092,24 +1268,29 @@ export function CheckinFlow() {
             multiline
             placeholderTextColor="#aaa"
             returnKeyType="done"
-            // Deprecated prop removed
             onSubmitEditing={Keyboard.dismiss}
           />
-          {showHelpButtons && (
-            <HelpButton
-              helpContent={getHelpContent('text_reflection')!}
-              isRestMode={isRestMode}
-              size={20}
-              style={styles.helpButton}
-            />
-          )}
         </View>
 
-        <Button
-          title="Save Check-in"
-          onPress={() => handleSave()}
-          disabled={!selectedMood}
-        />
+        {/* Show different buttons based on flow state and mode */}
+        {selectedMood && showReflection && !isRestMode && currentMode !== 'quick' ? (
+          <TouchableOpacity
+            style={styles.continueButton}
+            onPress={() => setShowPartsSelection(true)}
+          >
+            <Text style={styles.continueButtonText}>Continue to Parts Work</Text>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity
+            style={[styles.saveButton, !selectedMood && styles.saveButtonDisabled]}
+            onPress={() => handleSave()}
+            disabled={!selectedMood}
+          >
+            <Text style={[styles.saveButtonText, !selectedMood && styles.saveButtonTextDisabled]}>
+              {currentMode === 'quick' ? 'Save Quick Check-in' : 'Save Check-in'}
+            </Text>
+          </TouchableOpacity>
+        )}
         {saved && (
           <Animatable.View
             animation="fadeInDown"
@@ -1206,6 +1387,11 @@ export function CheckinFlow() {
                     {c.entryType === 'voice' && (
                       <View style={{ width: 20, alignItems: 'center' }}>
                         <Ionicons name="mic" size={14} color="#3399ff" />
+                      </View>
+                    )}
+                    {c.photos && c.photos.length > 0 && (
+                      <View style={{ width: 20, alignItems: 'center' }}>
+                        <Text style={{ fontSize: 14 }}>📷</Text>
                       </View>
                     )}
                     {c.reflection ? (
@@ -1557,6 +1743,14 @@ export function CheckinFlow() {
           visible={showPartSelector}
           onSelect={handlePartSelect}
           onClose={handlePartSelectorClose}
+        />
+
+        {/* Parts Selection Screen */}
+        <PartsSelectionScreen
+          visible={showPartsSelection}
+          onClose={() => setShowPartsSelection(false)}
+          onSave={handlePartsSelectionSave}
+          selectedMood={selectedMood}
         />
         </ScrollView>
       </TouchableWithoutFeedback>
@@ -1961,11 +2155,134 @@ const styles = StyleSheet.create({
   },
   recommendationText: {
     fontSize: 15,
-    color: '#1abc9c',
-    marginTop: 16,
-    textAlign: 'center',
-    fontStyle: 'italic',
   },
+  // Parts selection styles
+  partsSelectionContainer: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 20,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#e9ecef',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  partsSelectionTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#212529',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  partsSelectionSubtitle: {
+    fontSize: 14,
+    color: '#6c757d',
+    textAlign: 'center',
+    marginBottom: 16,
+    lineHeight: 20,
+  },
+  partsSelectionButton: {
+    backgroundColor: '#3399ff',
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    alignItems: 'center',
+  },
+  partsSelectionButtonText: {
+    fontSize: 16,
+    color: '#fff',
+    fontWeight: '600',
+  },
+  continueButton: {
+    backgroundColor: '#3399ff',
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  saveButton: {
+    backgroundColor: '#4CAF50',
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  saveButtonDisabled: {
+    backgroundColor: '#ccc',
+  },
+  saveButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  saveButtonTextDisabled: {
+    color: '#999',
+  },
+
+  // Check-in Type Toggle styles
+  checkinTypeContainer: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  checkinTypeLabel: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 12,
+    textAlign: 'center',
+  },
+  checkinTypeToggle: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 12,
+  },
+  checkinTypeButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    backgroundColor: '#f8f9fa',
+    gap: 6,
+  },
+  checkinTypeButtonActive: {
+    backgroundColor: '#4CAF50',
+    borderColor: '#4CAF50',
+  },
+  checkinTypeButtonText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#666',
+  },
+  checkinTypeButtonTextActive: {
+    color: '#fff',
+  },
+  checkinTypeDescription: {
+    fontSize: 12,
+    color: '#666',
+    textAlign: 'center',
+    lineHeight: 16,
+  },
+
   // Streak styles
   streakContainer: {
     flexDirection: 'row',

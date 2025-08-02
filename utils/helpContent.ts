@@ -381,6 +381,18 @@ export const HELP_CONTENT: Record<string, HelpContent> = {
       "Rediscover forgotten insights"
     ],
     related: ["Memory Vault", "Data export"]
+  },
+
+  quarterly_archive: {
+    title: "Quarterly Review Archive",
+    content: "Access all your seasonal reflections and growth journey. Each quarterly review captures your emotional patterns, challenges, and intentions for the coming season.",
+    tips: [
+      "Reviews are organized by season",
+      "Tap any review to see full content",
+      "You can delete reviews if needed",
+      "These show your growth over time"
+    ],
+    related: ["Quarterly reviews", "Growth tracking", "Seasonal reflection"]
   }
 };
 

@@ -1,156 +1,214 @@
 import React from 'react';
 import { View, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
-import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Path, G, Defs, RadialGradient, Stop, Circle, Rect } from 'react-native-svg';
 import * as Animatable from 'react-native-animatable';
 
 interface BodyZone {
-  area: 'head' | 'heart' | 'core' | 'ground';
+  area: 'head' | 'neck' | 'shoulders' | 'chest' | 'stomach' | 'back' | 'leftArm' | 'rightArm' | 'leftLeg' | 'rightLeg';
   sensation: 'activated' | 'heavy' | 'moving' | 'quiet';
 }
 
 interface BodyZoneViewProps {
   selectedZones: BodyZone[];
-  onZonePress: (zone: 'head' | 'heart' | 'core' | 'ground') => void;
+  onZonePress: (zone: 'head' | 'neck' | 'shoulders' | 'chest' | 'stomach' | 'back' | 'leftArm' | 'rightArm' | 'leftLeg' | 'rightLeg') => void;
 }
 
 const { width } = Dimensions.get('window');
 const centerX = width * 0.5;
-const zoneRadius = 60;
+const scale = 2.5;
 
-const zoneConfig = {
+// Complete human silhouette with clear, tappable segments - MORE HUMAN-LIKE
+const bodySegments = {
   head: {
-    cx: centerX,
-    cy: 80,
-    radius: zoneRadius,
-    label: 'Head/Thoughts',
-    color: '#E8F4FD',
+    path: `M${centerX - 12 * scale},${8 * scale} A${12 * scale} ${12 * scale} 0 0 1 ${centerX + 12 * scale} ${8 * scale} A${12 * scale} ${12 * scale} 0 0 1 ${centerX - 12 * scale} ${8 * scale} Z`,
+    label: 'Head',
+    centerX: centerX,
+    centerY: 8 * scale,
+    baseColor: '#2196F3', // Strong blue
   },
-  heart: {
-    cx: centerX,
-    cy: 160,
-    radius: zoneRadius,
-    label: 'Heart/Chest',
-    color: '#FFE8E8',
+  neck: {
+    path: `M${centerX - 8 * scale},${20 * scale} Q${centerX - 6 * scale},${22 * scale} ${centerX - 4 * scale},${25 * scale} L${centerX + 4 * scale},${25 * scale} Q${centerX + 6 * scale},${22 * scale} ${centerX + 8 * scale},${20 * scale} L${centerX + 6 * scale},${30 * scale} Q${centerX + 4 * scale},${32 * scale} ${centerX + 2 * scale},${35 * scale} L${centerX - 2 * scale},${35 * scale} Q${centerX - 4 * scale},${32 * scale} ${centerX - 6 * scale},${30 * scale} Z`,
+    label: 'Neck',
+    centerX: centerX,
+    centerY: 27 * scale,
+    baseColor: '#9C27B0', // Purple
   },
-  core: {
-    cx: centerX,
-    cy: 240,
-    radius: zoneRadius,
-    label: 'Core/Gut',
-    color: '#E8F8E8',
+  shoulders: {
+    path: `M${centerX - 20 * scale},${25 * scale} Q${centerX - 18 * scale},${27 * scale} ${centerX - 15 * scale},${30 * scale} L${centerX - 12 * scale},${32 * scale} Q${centerX - 10 * scale},${34 * scale} ${centerX - 8 * scale},${36 * scale} L${centerX + 8 * scale},${36 * scale} Q${centerX + 10 * scale},${34 * scale} ${centerX + 12 * scale},${32 * scale} L${centerX + 15 * scale},${30 * scale} Q${centerX + 18 * scale},${27 * scale} ${centerX + 20 * scale},${25 * scale} L${centerX + 18 * scale},${38 * scale} Q${centerX + 16 * scale},${40 * scale} ${centerX + 14 * scale},${42 * scale} L${centerX + 12 * scale},${44 * scale} Q${centerX + 10 * scale},${46 * scale} ${centerX + 8 * scale},${48 * scale} L${centerX - 8 * scale},${48 * scale} Q${centerX - 10 * scale},${46 * scale} ${centerX - 12 * scale},${44 * scale} L${centerX - 14 * scale},${42 * scale} Q${centerX - 16 * scale},${40 * scale} ${centerX - 18 * scale},${38 * scale} Z`,
+    label: 'Shoulders',
+    centerX: centerX,
+    centerY: 36 * scale,
+    baseColor: '#673AB7', // Deep purple
   },
-  ground: {
-    cx: centerX,
-    cy: 320,
-    radius: zoneRadius,
-    label: 'Ground/Base',
-    color: '#F8F4E8',
+  chest: {
+    path: `M${centerX - 12 * scale},${42 * scale} Q${centerX - 10 * scale},${44 * scale} ${centerX - 8 * scale},${46 * scale} L${centerX - 6 * scale},${48 * scale} Q${centerX - 4 * scale},${50 * scale} ${centerX - 2 * scale},${52 * scale} L${centerX + 2 * scale},${52 * scale} Q${centerX + 4 * scale},${50 * scale} ${centerX + 6 * scale},${48 * scale} L${centerX + 8 * scale},${46 * scale} Q${centerX + 10 * scale},${44 * scale} ${centerX + 12 * scale},${42 * scale} L${centerX + 10 * scale},${58 * scale} Q${centerX + 8 * scale},${60 * scale} ${centerX + 6 * scale},${62 * scale} L${centerX + 4 * scale},${64 * scale} Q${centerX + 2 * scale},${66 * scale} ${centerX},${68 * scale} L${centerX - 2 * scale},${66 * scale} Q${centerX - 4 * scale},${64 * scale} ${centerX - 6 * scale},${62 * scale} L${centerX - 8 * scale},${60 * scale} Q${centerX - 10 * scale},${58 * scale} ${centerX - 12 * scale},${42 * scale} Z`,
+    label: 'Chest',
+    centerX: centerX,
+    centerY: 55 * scale,
+    baseColor: '#FF9800', // Warm orange
+  },
+  stomach: {
+    path: `M${centerX - 10 * scale},${62 * scale} Q${centerX - 8 * scale},${64 * scale} ${centerX - 6 * scale},${66 * scale} L${centerX - 4 * scale},${68 * scale} Q${centerX - 2 * scale},${70 * scale} ${centerX},${72 * scale} L${centerX + 2 * scale},${70 * scale} Q${centerX + 4 * scale},${68 * scale} ${centerX + 6 * scale},${66 * scale} L${centerX + 8 * scale},${64 * scale} Q${centerX + 10 * scale},${62 * scale} ${centerX + 10 * scale},${62 * scale} L${centerX + 8 * scale},${78 * scale} Q${centerX + 6 * scale},${80 * scale} ${centerX + 4 * scale},${82 * scale} L${centerX + 2 * scale},${84 * scale} Q${centerX},${86 * scale} ${centerX},${88 * scale} L${centerX - 2 * scale},${84 * scale} Q${centerX - 4 * scale},${82 * scale} ${centerX - 6 * scale},${80 * scale} L${centerX - 8 * scale},${78 * scale} Q${centerX - 10 * scale},${76 * scale} ${centerX - 10 * scale},${62 * scale} Z`,
+    label: 'Stomach',
+    centerX: centerX,
+    centerY: 75 * scale,
+    baseColor: '#FFEB3B', // Yellow
+  },
+  back: {
+    path: `M${centerX - 12 * scale},${42 * scale} Q${centerX - 10 * scale},${44 * scale} ${centerX - 8 * scale},${46 * scale} L${centerX - 6 * scale},${48 * scale} Q${centerX - 4 * scale},${50 * scale} ${centerX - 2 * scale},${52 * scale} L${centerX + 2 * scale},${52 * scale} Q${centerX + 4 * scale},${50 * scale} ${centerX + 6 * scale},${48 * scale} L${centerX + 8 * scale},${46 * scale} Q${centerX + 10 * scale},${44 * scale} ${centerX + 12 * scale},${42 * scale} L${centerX + 10 * scale},${58 * scale} Q${centerX + 8 * scale},${60 * scale} ${centerX + 6 * scale},${62 * scale} L${centerX + 4 * scale},${64 * scale} Q${centerX + 2 * scale},${66 * scale} ${centerX},${68 * scale} L${centerX - 2 * scale},${66 * scale} Q${centerX - 4 * scale},${64 * scale} ${centerX - 6 * scale},${62 * scale} L${centerX - 8 * scale},${60 * scale} Q${centerX - 10 * scale},${58 * scale} ${centerX - 12 * scale},${42 * scale} Z M${centerX - 10 * scale},${62 * scale} Q${centerX - 8 * scale},${64 * scale} ${centerX - 6 * scale},${66 * scale} L${centerX - 4 * scale},${68 * scale} Q${centerX - 2 * scale},${70 * scale} ${centerX},${72 * scale} L${centerX + 2 * scale},${70 * scale} Q${centerX + 4 * scale},${68 * scale} ${centerX + 6 * scale},${66 * scale} L${centerX + 8 * scale},${64 * scale} Q${centerX + 10 * scale},${62 * scale} ${centerX + 10 * scale},${62 * scale} L${centerX + 8 * scale},${78 * scale} Q${centerX + 6 * scale},${80 * scale} ${centerX + 4 * scale},${82 * scale} L${centerX + 2 * scale},${84 * scale} Q${centerX},${86 * scale} ${centerX},${88 * scale} L${centerX - 2 * scale},${84 * scale} Q${centerX - 4 * scale},${82 * scale} ${centerX - 6 * scale},${80 * scale} L${centerX - 8 * scale},${78 * scale} Q${centerX - 10 * scale},${76 * scale} ${centerX - 10 * scale},${62 * scale} Z`,
+    label: 'Back',
+    centerX: centerX,
+    centerY: 55 * scale,
+    baseColor: '#4CAF50', // Green
+  },
+  leftArm: {
+    path: `M${centerX - 20 * scale},${25 * scale} Q${centerX - 22 * scale},${27 * scale} ${centerX - 24 * scale},${30 * scale} L${centerX - 26 * scale},${35 * scale} Q${centerX - 28 * scale},${40 * scale} ${centerX - 30 * scale},${45 * scale} L${centerX - 32 * scale},${50 * scale} Q${centerX - 34 * scale},${55 * scale} ${centerX - 36 * scale},${60 * scale} L${centerX - 38 * scale},${65 * scale} Q${centerX - 40 * scale},${70 * scale} ${centerX - 42 * scale},${75 * scale} L${centerX - 44 * scale},${80 * scale} Q${centerX - 46 * scale},${85 * scale} ${centerX - 48 * scale},${90 * scale} L${centerX - 46 * scale},${85 * scale} Q${centerX - 44 * scale},${80 * scale} ${centerX - 42 * scale},${75 * scale} L${centerX - 40 * scale},${70 * scale} Q${centerX - 38 * scale},${65 * scale} ${centerX - 36 * scale},${60 * scale} L${centerX - 34 * scale},${55 * scale} Q${centerX - 32 * scale},${50 * scale} ${centerX - 30 * scale},${45 * scale} L${centerX - 28 * scale},${40 * scale} Q${centerX - 26 * scale},${35 * scale} ${centerX - 24 * scale},${30 * scale} L${centerX - 22 * scale},${27 * scale} Q${centerX - 20 * scale},${25 * scale} ${centerX - 20 * scale},${25 * scale} Z`,
+    label: 'Left Arm',
+    centerX: centerX - 30 * scale,
+    centerY: 55 * scale,
+    baseColor: '#F44336', // Red
+  },
+  rightArm: {
+    path: `M${centerX + 20 * scale},${25 * scale} Q${centerX + 22 * scale},${27 * scale} ${centerX + 24 * scale},${30 * scale} L${centerX + 26 * scale},${35 * scale} Q${centerX + 28 * scale},${40 * scale} ${centerX + 30 * scale},${45 * scale} L${centerX + 32 * scale},${50 * scale} Q${centerX + 34 * scale},${55 * scale} ${centerX + 36 * scale},${60 * scale} L${centerX + 38 * scale},${65 * scale} Q${centerX + 40 * scale},${70 * scale} ${centerX + 42 * scale},${75 * scale} L${centerX + 44 * scale},${80 * scale} Q${centerX + 46 * scale},${85 * scale} ${centerX + 48 * scale},${90 * scale} L${centerX + 46 * scale},${85 * scale} Q${centerX + 44 * scale},${80 * scale} ${centerX + 42 * scale},${75 * scale} L${centerX + 40 * scale},${70 * scale} Q${centerX + 38 * scale},${65 * scale} ${centerX + 36 * scale},${60 * scale} L${centerX + 34 * scale},${55 * scale} Q${centerX + 32 * scale},${50 * scale} ${centerX + 30 * scale},${45 * scale} L${centerX + 28 * scale},${40 * scale} Q${centerX + 26 * scale},${35 * scale} ${centerX + 24 * scale},${30 * scale} L${centerX + 22 * scale},${27 * scale} Q${centerX + 20 * scale},${25 * scale} ${centerX + 20 * scale},${25 * scale} Z`,
+    label: 'Right Arm',
+    centerX: centerX + 30 * scale,
+    centerY: 55 * scale,
+    baseColor: '#F44336', // Red
+  },
+  leftLeg: {
+    path: `M${centerX - 8 * scale},${82 * scale} Q${centerX - 10 * scale},${84 * scale} ${centerX - 12 * scale},${86 * scale} L${centerX - 14 * scale},${90 * scale} Q${centerX - 16 * scale},${94 * scale} ${centerX - 18 * scale},${98 * scale} L${centerX - 20 * scale},${102 * scale} Q${centerX - 22 * scale},${106 * scale} ${centerX - 24 * scale},${110 * scale} L${centerX - 26 * scale},${114 * scale} Q${centerX - 28 * scale},${118 * scale} ${centerX - 30 * scale},${122 * scale} L${centerX - 32 * scale},${126 * scale} Q${centerX - 34 * scale},${130 * scale} ${centerX - 36 * scale},${134 * scale} L${centerX - 38 * scale},${138 * scale} Q${centerX - 40 * scale},${142 * scale} ${centerX - 42 * scale},${146 * scale} L${centerX - 40 * scale},${142 * scale} Q${centerX - 38 * scale},${138 * scale} ${centerX - 36 * scale},${134 * scale} L${centerX - 34 * scale},${130 * scale} Q${centerX - 32 * scale},${126 * scale} ${centerX - 30 * scale},${122 * scale} L${centerX - 28 * scale},${118 * scale} Q${centerX - 26 * scale},${114 * scale} ${centerX - 24 * scale},${110 * scale} L${centerX - 22 * scale},${106 * scale} Q${centerX - 20 * scale},${102 * scale} ${centerX - 18 * scale},${98 * scale} L${centerX - 16 * scale},${94 * scale} Q${centerX - 14 * scale},${90 * scale} ${centerX - 12 * scale},${86 * scale} L${centerX - 10 * scale},${84 * scale} Q${centerX - 8 * scale},${82 * scale} ${centerX - 8 * scale},${82 * scale} Z`,
+    label: 'Left Leg',
+    centerX: centerX - 20 * scale,
+    centerY: 114 * scale,
+    baseColor: '#009688', // Teal
+  },
+  rightLeg: {
+    path: `M${centerX + 8 * scale},${82 * scale} Q${centerX + 10 * scale},${84 * scale} ${centerX + 12 * scale},${86 * scale} L${centerX + 14 * scale},${90 * scale} Q${centerX + 16 * scale},${94 * scale} ${centerX + 18 * scale},${98 * scale} L${centerX + 20 * scale},${102 * scale} Q${centerX + 22 * scale},${106 * scale} ${centerX + 24 * scale},${110 * scale} L${centerX + 26 * scale},${114 * scale} Q${centerX + 28 * scale},${118 * scale} ${centerX + 30 * scale},${122 * scale} L${centerX + 32 * scale},${126 * scale} Q${centerX + 34 * scale},${130 * scale} ${centerX + 36 * scale},${134 * scale} L${centerX + 38 * scale},${138 * scale} Q${centerX + 40 * scale},${142 * scale} ${centerX + 42 * scale},${146 * scale} L${centerX + 40 * scale},${142 * scale} Q${centerX + 38 * scale},${138 * scale} ${centerX + 36 * scale},${134 * scale} L${centerX + 34 * scale},${130 * scale} Q${centerX + 32 * scale},${126 * scale} ${centerX + 30 * scale},${122 * scale} L${centerX + 28 * scale},${118 * scale} Q${centerX + 26 * scale},${114 * scale} ${centerX + 24 * scale},${110 * scale} L${centerX + 22 * scale},${106 * scale} Q${centerX + 20 * scale},${102 * scale} ${centerX + 18 * scale},${98 * scale} L${centerX + 16 * scale},${94 * scale} Q${centerX + 14 * scale},${90 * scale} ${centerX + 12 * scale},${86 * scale} L${centerX + 10 * scale},${84 * scale} Q${centerX + 8 * scale},${82 * scale} ${centerX + 8 * scale},${82 * scale} Z`,
+    label: 'Right Leg',
+    centerX: centerX + 20 * scale,
+    centerY: 114 * scale,
+    baseColor: '#009688', // Teal
   },
 };
 
 const sensationColors = {
-  activated: '#FFD700', // Gold
-  heavy: '#4682B4',     // Steel Blue
-  moving: '#9370DB',    // Medium Purple
-  quiet: '#F5F5F5',     // Light Gray
+  activated: '#FF6B6B', // Bright red
+  heavy: '#4ECDC4',     // Bright teal
+  moving: '#45B7D1',    // Bright blue
+  quiet: '#96CEB4',     // Soft green
 };
 
 const BodyZoneView: React.FC<BodyZoneViewProps> = ({
   selectedZones,
   onZonePress,
 }) => {
-  const getZoneColor = (zone: 'head' | 'heart' | 'core' | 'ground') => {
-    const selectedZone = selectedZones.find(z => z.area === zone);
+  const getZoneColor = (zoneKey: string) => {
+    const selectedZone = selectedZones.find(z => z.area === zoneKey);
     if (selectedZone) {
       return sensationColors[selectedZone.sensation];
     }
-    return zoneConfig[zone].color;
+    return bodySegments[zoneKey as keyof typeof bodySegments]?.baseColor || '#e0e0e0';
   };
 
-  const getZoneOpacity = (zone: 'head' | 'heart' | 'core' | 'ground') => {
-    const selectedZone = selectedZones.find(z => z.area === zone);
-    return selectedZone ? 0.7 : 0.3;
+  const getZoneOpacity = (zoneKey: string) => {
+    const selectedZone = selectedZones.find(z => z.area === zoneKey);
+    return selectedZone ? 1.0 : 0.6;
+  };
+
+  const isZoneSelected = (zoneKey: string) => {
+    return selectedZones.some(z => z.area === zoneKey);
   };
 
   return (
     <View style={styles.container}>
       <Svg width={width} height={400}>
         <Defs>
-          {/* Gradient definitions for each zone */}
-          {Object.entries(zoneConfig).map(([zone, config]) => (
-            <RadialGradient
-              key={zone}
-              id={`gradient-${zone}`}
-              cx="50%"
-              cy="50%"
-              rx="50%"
-              ry="50%"
-            >
-              <Stop offset="0%" stopColor={getZoneColor(zone as any)} stopOpacity={getZoneOpacity(zone as any)} />
-              <Stop offset="100%" stopColor={getZoneColor(zone as any)} stopOpacity={0.1} />
-            </RadialGradient>
-          ))}
+          {/* Glow effect for selected zones */}
+          <RadialGradient id="glow" cx="50%" cy="50%" rx="50%" ry="50%">
+            <Stop offset="0%" stopColor="#fff" stopOpacity={0.8} />
+            <Stop offset="100%" stopColor="#fff" stopOpacity={0} />
+          </RadialGradient>
         </Defs>
 
-        {/* Render zones from bottom to top for proper layering */}
-        {(['ground', 'core', 'heart', 'head'] as const).map((zone) => {
-          const config = zoneConfig[zone];
-          const isSelected = selectedZones.some(z => z.area === zone);
+        {/* Body segments - each is a tappable area */}
+        {Object.entries(bodySegments).map(([zoneKey, segment]) => {
+          const isSelected = isZoneSelected(zoneKey);
           
           return (
-            <Circle
-              key={zone}
-              cx={config.cx}
-              cy={config.cy}
-              r={config.radius}
-              fill={`url(#gradient-${zone})`}
-              stroke={isSelected ? '#339966' : 'transparent'}
-              strokeWidth={isSelected ? 3 : 0}
-              opacity={getZoneOpacity(zone)}
+            <Path
+              key={zoneKey}
+              d={segment.path}
+              fill={getZoneColor(zoneKey)}
+              opacity={getZoneOpacity(zoneKey)}
+              stroke={isSelected ? '#fff' : '#333'}
+              strokeWidth={isSelected ? 3 : 1}
             />
           );
         })}
+
+        {/* Body outline for clear boundaries - CURVED HUMAN SHAPE */}
+        <Path
+          d={`
+            M${centerX - 12 * scale},${8 * scale} A${12 * scale} ${12 * scale} 0 0 1 ${centerX + 12 * scale} ${8 * scale} A${12 * scale} ${12 * scale} 0 0 1 ${centerX - 12 * scale} ${8 * scale} Z
+            M${centerX - 8 * scale},${20 * scale} Q${centerX - 6 * scale},${22 * scale} ${centerX - 4 * scale},${25 * scale} L${centerX + 4 * scale},${25 * scale} Q${centerX + 6 * scale},${22 * scale} ${centerX + 8 * scale},${20 * scale} L${centerX + 6 * scale},${30 * scale} Q${centerX + 4 * scale},${32 * scale} ${centerX + 2 * scale},${35 * scale} L${centerX - 2 * scale},${35 * scale} Q${centerX - 4 * scale},${32 * scale} ${centerX - 6 * scale},${30 * scale} Z
+            M${centerX - 20 * scale},${25 * scale} Q${centerX - 18 * scale},${27 * scale} ${centerX - 15 * scale},${30 * scale} L${centerX - 12 * scale},${32 * scale} Q${centerX - 10 * scale},${34 * scale} ${centerX - 8 * scale},${36 * scale} L${centerX + 8 * scale},${36 * scale} Q${centerX + 10 * scale},${34 * scale} ${centerX + 12 * scale},${32 * scale} L${centerX + 15 * scale},${30 * scale} Q${centerX + 18 * scale},${27 * scale} ${centerX + 20 * scale},${25 * scale} L${centerX + 18 * scale},${38 * scale} Q${centerX + 16 * scale},${40 * scale} ${centerX + 14 * scale},${42 * scale} L${centerX + 12 * scale},${44 * scale} Q${centerX + 10 * scale},${46 * scale} ${centerX + 8 * scale},${48 * scale} L${centerX - 8 * scale},${48 * scale} Q${centerX - 10 * scale},${46 * scale} ${centerX - 12 * scale},${44 * scale} L${centerX - 14 * scale},${42 * scale} Q${centerX - 16 * scale},${40 * scale} ${centerX - 18 * scale},${38 * scale} Z
+            M${centerX - 12 * scale},${42 * scale} Q${centerX - 10 * scale},${44 * scale} ${centerX - 8 * scale},${46 * scale} L${centerX - 6 * scale},${48 * scale} Q${centerX - 4 * scale},${50 * scale} ${centerX - 2 * scale},${52 * scale} L${centerX + 2 * scale},${52 * scale} Q${centerX + 4 * scale},${50 * scale} ${centerX + 6 * scale},${48 * scale} L${centerX + 8 * scale},${46 * scale} Q${centerX + 10 * scale},${44 * scale} ${centerX + 12 * scale},${42 * scale} L${centerX + 10 * scale},${58 * scale} Q${centerX + 8 * scale},${60 * scale} ${centerX + 6 * scale},${62 * scale} L${centerX + 4 * scale},${64 * scale} Q${centerX + 2 * scale},${66 * scale} ${centerX},${68 * scale} L${centerX - 2 * scale},${66 * scale} Q${centerX - 4 * scale},${64 * scale} ${centerX - 6 * scale},${62 * scale} L${centerX - 8 * scale},${60 * scale} Q${centerX - 10 * scale},${58 * scale} ${centerX - 12 * scale},${42 * scale} Z
+            M${centerX - 10 * scale},${62 * scale} Q${centerX - 8 * scale},${64 * scale} ${centerX - 6 * scale},${66 * scale} L${centerX - 4 * scale},${68 * scale} Q${centerX - 2 * scale},${70 * scale} ${centerX},${72 * scale} L${centerX + 2 * scale},${70 * scale} Q${centerX + 4 * scale},${68 * scale} ${centerX + 6 * scale},${66 * scale} L${centerX + 8 * scale},${64 * scale} Q${centerX + 10 * scale},${62 * scale} ${centerX + 10 * scale},${62 * scale} L${centerX + 8 * scale},${78 * scale} Q${centerX + 6 * scale},${80 * scale} ${centerX + 4 * scale},${82 * scale} L${centerX + 2 * scale},${84 * scale} Q${centerX},${86 * scale} ${centerX},${88 * scale} L${centerX - 2 * scale},${84 * scale} Q${centerX - 4 * scale},${82 * scale} ${centerX - 6 * scale},${80 * scale} L${centerX - 8 * scale},${78 * scale} Q${centerX - 10 * scale},${76 * scale} ${centerX - 10 * scale},${62 * scale} Z
+            M${centerX - 8 * scale},${82 * scale} Q${centerX - 10 * scale},${84 * scale} ${centerX - 12 * scale},${86 * scale} L${centerX - 14 * scale},${90 * scale} Q${centerX - 16 * scale},${94 * scale} ${centerX - 18 * scale},${98 * scale} L${centerX - 20 * scale},${102 * scale} Q${centerX - 22 * scale},${106 * scale} ${centerX - 24 * scale},${110 * scale} L${centerX - 26 * scale},${114 * scale} Q${centerX - 28 * scale},${118 * scale} ${centerX - 30 * scale},${122 * scale} L${centerX - 32 * scale},${126 * scale} Q${centerX - 34 * scale},${130 * scale} ${centerX - 36 * scale},${134 * scale} L${centerX - 38 * scale},${138 * scale} Q${centerX - 40 * scale},${142 * scale} ${centerX - 42 * scale},${146 * scale} L${centerX - 40 * scale},${142 * scale} Q${centerX - 38 * scale},${138 * scale} ${centerX - 36 * scale},${134 * scale} L${centerX - 34 * scale},${130 * scale} Q${centerX - 32 * scale},${126 * scale} ${centerX - 30 * scale},${122 * scale} L${centerX - 28 * scale},${118 * scale} Q${centerX - 26 * scale},${114 * scale} ${centerX - 24 * scale},${110 * scale} L${centerX - 22 * scale},${106 * scale} Q${centerX - 20 * scale},${102 * scale} ${centerX - 18 * scale},${98 * scale} L${centerX - 16 * scale},${94 * scale} Q${centerX - 14 * scale},${90 * scale} ${centerX - 12 * scale},${86 * scale} L${centerX - 10 * scale},${84 * scale} Q${centerX - 8 * scale},${82 * scale} ${centerX - 8 * scale},${82 * scale} Z
+            M${centerX + 8 * scale},${82 * scale} Q${centerX + 10 * scale},${84 * scale} ${centerX + 12 * scale},${86 * scale} L${centerX + 14 * scale},${90 * scale} Q${centerX + 16 * scale},${94 * scale} ${centerX + 18 * scale},${98 * scale} L${centerX + 20 * scale},${102 * scale} Q${centerX + 22 * scale},${106 * scale} ${centerX + 24 * scale},${110 * scale} L${centerX + 26 * scale},${114 * scale} Q${centerX + 28 * scale},${118 * scale} ${centerX + 30 * scale},${122 * scale} L${centerX + 32 * scale},${126 * scale} Q${centerX + 34 * scale},${130 * scale} ${centerX + 36 * scale},${134 * scale} L${centerX + 38 * scale},${138 * scale} Q${centerX + 40 * scale},${142 * scale} ${centerX + 42 * scale},${146 * scale} L${centerX + 40 * scale},${142 * scale} Q${centerX + 38 * scale},${138 * scale} ${centerX + 36 * scale},${134 * scale} L${centerX + 34 * scale},${130 * scale} Q${centerX + 32 * scale},${126 * scale} ${centerX + 30 * scale},${122 * scale} L${centerX + 28 * scale},${118 * scale} Q${centerX + 26 * scale},${114 * scale} ${centerX + 24 * scale},${110 * scale} L${centerX + 22 * scale},${106 * scale} Q${centerX + 20 * scale},${102 * scale} ${centerX + 18 * scale},${98 * scale} L${centerX + 16 * scale},${94 * scale} Q${centerX + 14 * scale},${90 * scale} ${centerX + 12 * scale},${86 * scale} L${centerX + 10 * scale},${84 * scale} Q${centerX + 8 * scale},${82 * scale} ${centerX + 8 * scale},${82 * scale} Z
+          `}
+          fill="none"
+          stroke="#333"
+          strokeWidth={2}
+          opacity={0.3}
+        />
       </Svg>
 
-      {/* Touchable areas */}
-      {Object.entries(zoneConfig).map(([zone, config]) => (
+      {/* Tappable areas - each body segment is a large touch target */}
+      {Object.entries(bodySegments).map(([zoneKey, segment]) => (
         <TouchableOpacity
-          key={zone}
+          key={zoneKey}
           style={[
-            styles.touchArea,
+            styles.tappableZone,
             {
-              left: config.cx - config.radius,
-              top: config.cy - config.radius,
-              width: config.radius * 2,
-              height: config.radius * 2,
+              left: segment.centerX - 30,
+              top: segment.centerY - 30,
+              width: 60,
+              height: 60,
             },
           ]}
-          onPress={() => onZonePress(zone as any)}
+          onPress={() => onZonePress(zoneKey as any)}
           activeOpacity={0.7}
         >
           <Animatable.View
-            animation={selectedZones.some(z => z.area === zone) ? 'pulse' : undefined}
+            animation={isZoneSelected(zoneKey) ? 'pulse' : undefined}
             iterationCount="infinite"
             duration={2000}
-            style={styles.zoneIndicator}
+            style={[
+              styles.zoneIndicator,
+              {
+                backgroundColor: isZoneSelected(zoneKey) ? '#fff' : 'transparent',
+                opacity: isZoneSelected(zoneKey) ? 0.8 : 0,
+              }
+            ]}
           />
         </TouchableOpacity>
       ))}
 
       {/* Zone labels */}
-      {Object.entries(zoneConfig).map(([zone, config]) => (
+      {Object.entries(bodySegments).map(([zoneKey, segment]) => (
         <Animatable.Text
-          key={`label-${zone}`}
+          key={`label-${zoneKey}`}
           style={[
             styles.zoneLabel,
             {
-              left: config.cx - 40,
-              top: config.cy + config.radius + 10,
+              left: segment.centerX - 30,
+              top: segment.centerY + 35,
             },
           ]}
-          animation={selectedZones.some(z => z.area === zone) ? 'fadeIn' : undefined}
+          animation={isZoneSelected(zoneKey) ? 'fadeIn' : undefined}
         >
-          {config.label}
+          {segment.label}
         </Animatable.Text>
       ))}
     </View>
@@ -163,25 +221,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  touchArea: {
+  tappableZone: {
     position: 'absolute',
-    borderRadius: 60,
+    borderRadius: 30,
     justifyContent: 'center',
     alignItems: 'center',
+    backgroundColor: 'transparent',
   },
   zoneIndicator: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#339966',
-    opacity: 0.6,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: '#333',
   },
   zoneLabel: {
     position: 'absolute',
     fontSize: 12,
-    color: '#666',
+    color: '#333',
     textAlign: 'center',
-    fontWeight: '500',
+    fontWeight: '600',
+    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8,
   },
 });
 

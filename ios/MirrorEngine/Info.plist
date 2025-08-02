@@ -33,6 +33,14 @@
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string></string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>OWNLY needs access to your microphone to record voice entries for your personal reflections.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>OWNLY needs access to your camera to take photos for your personal reflections and memories.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>OWNLY needs access to your photo library to select photos for your personal reflections and memories.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>OWNLY needs access to save photos to your library for your personal reflections and memories.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>
