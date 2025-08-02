@@ -472,6 +472,13 @@ export async function getPracticeStats(): Promise<{
   consistencyMessage: string;
   lastCheckinDate: string | null;
   practiceQuality: 'deepening' | 'building' | 'exploring';
+  // Add meaningful progress metrics
+  averageMoodScore: number;
+  moodTrend: 'improving' | 'declining' | 'stable';
+  reflectionDepth: number;
+  energyPattern: 'high_energy' | 'low_energy' | 'balanced';
+  practiceInsight: string;
+  nextStep: string;
 }> {
   const checkinsRaw = await AsyncStorage.getItem(CHECKINS_KEY);
   const checkins = checkinsRaw ? JSON.parse(checkinsRaw) : [];
@@ -529,12 +536,87 @@ export async function getPracticeStats(): Promise<{
     consistencyMessage = `${currentWeekCheckins} mindful moments - developing emotional intelligence!`;
   }
   
+  // Calculate meaningful progress metrics
+  const moodScores = {
+    excited: 9.5, happy: 8.5, grateful: 8.0, calm: 7.0, content: 6.5,
+    neutral: 5.0, tired: 4.5, sad: 3.5, anxious: 3.0, stressed: 2.5,
+    angry: 2.0, overwhelmed: 1.5
+  };
+  
+  // Calculate average mood score
+  let totalMoodScore = 0;
+  let moodCount = 0;
+  checkins.forEach((checkin: CheckinData) => {
+    if (checkin.mood && moodScores[checkin.mood as keyof typeof moodScores]) {
+      totalMoodScore += moodScores[checkin.mood as keyof typeof moodScores];
+      moodCount++;
+    }
+  });
+  const averageMoodScore = moodCount > 0 ? totalMoodScore / moodCount : 5.0;
+  
+  // Determine mood trend
+  const recentCheckins = checkins.slice(-10);
+  const olderCheckins = checkins.slice(-20, -10);
+  let moodTrend: 'improving' | 'declining' | 'stable' = 'stable';
+  
+  if (recentCheckins.length >= 5 && olderCheckins.length >= 5) {
+    const recentAvg = recentCheckins.reduce((sum: number, c: CheckinData) => 
+      sum + (moodScores[c.mood as keyof typeof moodScores] || 5), 0) / recentCheckins.length;
+    const olderAvg = olderCheckins.reduce((sum: number, c: CheckinData) => 
+      sum + (moodScores[c.mood as keyof typeof moodScores] || 5), 0) / olderCheckins.length;
+    
+    if (recentAvg > olderAvg + 1) moodTrend = 'improving';
+    else if (recentAvg < olderAvg - 1) moodTrend = 'declining';
+  }
+  
+  // Calculate reflection depth
+  const reflectionDepth = Math.min(totalReflectionLength / Math.max(currentWeekCheckins, 1), 500);
+  
+  // Determine energy pattern
+  let energyPattern: 'high_energy' | 'low_energy' | 'balanced' = 'balanced';
+  if (averageMoodScore >= 7) energyPattern = 'high_energy';
+  else if (averageMoodScore <= 4) energyPattern = 'low_energy';
+  
+  // Generate practice insight
+  let practiceInsight = '';
+  if (currentWeekCheckins === 0) {
+    practiceInsight = 'Your practice journey is ready to begin';
+  } else if (practiceQuality === 'deepening') {
+    practiceInsight = 'You\'re developing deep self-awareness and emotional intelligence';
+  } else if (moodTrend === 'improving') {
+    practiceInsight = 'Your emotional well-being is improving through consistent practice';
+  } else if (energyPattern === 'high_energy') {
+    practiceInsight = 'You\'re maintaining positive energy and emotional balance';
+  } else {
+    practiceInsight = 'You\'re building a foundation of mindful self-reflection';
+  }
+  
+  // Suggest next step
+  let nextStep = '';
+  if (currentWeekCheckins === 0) {
+    nextStep = 'Start with a simple check-in to reconnect with yourself';
+  } else if (practiceQuality === 'exploring') {
+    nextStep = 'Try adding more detail to your reflections to deepen your practice';
+  } else if (moodTrend === 'declining') {
+    nextStep = 'Consider what support you might need during this challenging time';
+  } else if (energyPattern === 'low_energy') {
+    nextStep = 'Focus on self-care and gentle practices to restore your energy';
+  } else {
+    nextStep = 'Continue your practice - you\'re on a beautiful path of growth';
+  }
+  
   return {
     currentWeekCheckins,
     lastWeekCheckins,
     totalCheckins: checkins.length,
     consistencyMessage,
     lastCheckinDate,
-    practiceQuality
+    practiceQuality,
+    averageMoodScore: Math.round(averageMoodScore * 10) / 10,
+    moodTrend,
+    reflectionDepth: Math.round(reflectionDepth),
+    energyPattern,
+    practiceInsight,
+    nextStep
   };
 }

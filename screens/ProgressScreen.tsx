@@ -30,6 +30,13 @@ const ProgressScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     consistencyMessage: '',
     lastCheckinDate: null as string | null,
     practiceQuality: 'exploring' as 'deepening' | 'building' | 'exploring',
+    // Add meaningful progress metrics
+    averageMoodScore: 0,
+    moodTrend: 'stable' as 'improving' | 'declining' | 'stable',
+    reflectionDepth: 0,
+    energyPattern: 'balanced' as 'high_energy' | 'low_energy' | 'balanced',
+    practiceInsight: '',
+    nextStep: ''
   });
   
   // Most frequent mood for leaf symbolism
