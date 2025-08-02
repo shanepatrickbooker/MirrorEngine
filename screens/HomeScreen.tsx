@@ -14,68 +14,92 @@ const PREFERENCE_KEY = '@MirrorEngine:checkinPreference';
 // Add test data generation function
 const generateTestData = async () => {
   try {
-    // Simple test data generation
+    // Enhanced test data generation with more varied moods and scores
     const testCheckins = [];
-    const moods = ['happy', 'calm', 'stressed', 'excited', 'sad', 'anxious', 'grateful', 'tired'];
+    const moods = ['happy', 'calm', 'stressed', 'excited', 'sad', 'anxious', 'grateful', 'tired', 'angry', 'overwhelmed'];
     const reflections = [
-      "Had a great conversation with a friend today.",
-      "Feeling overwhelmed with work deadlines.",
-      "Spent time in nature and felt peaceful.",
-      "Accomplished something important today.",
-      "Missing someone special today.",
-      "Looking forward to the weekend.",
-      "Grateful for the support around me.",
-      "Need to take better care of myself."
+      "Today was really productive and I felt great about my progress.",
+      "Feeling a bit overwhelmed with work but managing to stay calm.",
+      "Had a stressful meeting but handled it well.",
+      "Excited about the new project I'm starting!",
+      "Feeling a bit down today, but that's okay.",
+      "Anxious about upcoming deadlines but working through it.",
+      "Grateful for the support of my friends and family.",
+      "Tired from a long day but accomplished a lot.",
+      "Frustrated with some technical issues but staying positive.",
+      "Feeling overwhelmed but taking it one step at a time."
     ];
-
-    // Generate 30 days of test data
-    for (let i = 0; i < 30; i++) {
+    
+    // Generate 30 days of varied data
+    for (let i = 29; i >= 0; i--) {
       const date = new Date();
       date.setDate(date.getDate() - i);
       
-      const numCheckins = Math.floor(Math.random() * 3) + 1; // 1-3 check-ins per day
+      // Create 1-3 check-ins per day with varied times
+      const checkinsPerDay = Math.floor(Math.random() * 3) + 1;
       
-      for (let j = 0; j < numCheckins; j++) {
-        const checkinTime = new Date(date);
-        checkinTime.setHours(Math.floor(Math.random() * 24));
-        checkinTime.setMinutes(Math.floor(Math.random() * 60));
+      for (let j = 0; j < checkinsPerDay; j++) {
+        const checkinDate = new Date(date);
+        // Vary the time of day (morning, afternoon, evening)
+        const hour = j === 0 ? 9 + Math.floor(Math.random() * 3) : // Morning
+                    j === 1 ? 14 + Math.floor(Math.random() * 4) : // Afternoon
+                    19 + Math.floor(Math.random() * 3); // Evening
+        
+        checkinDate.setHours(hour, Math.floor(Math.random() * 60), 0, 0);
+        
+        // Create more varied mood patterns
+        let mood;
+        if (i < 7) {
+          // First week: mostly positive
+          mood = moods[Math.floor(Math.random() * 4)]; // happy, calm, excited, grateful
+        } else if (i < 14) {
+          // Second week: mixed
+          mood = moods[Math.floor(Math.random() * moods.length)];
+        } else if (i < 21) {
+          // Third week: some challenges
+          mood = moods[Math.floor(Math.random() * 6) + 2]; // stressed, sad, anxious, tired, angry, overwhelmed
+        } else {
+          // Fourth week: recovery
+          mood = moods[Math.floor(Math.random() * 5)]; // happy, calm, grateful, excited, tired
+        }
+        
+        const reflection = reflections[Math.floor(Math.random() * reflections.length)];
         
         testCheckins.push({
           id: `test_${Date.now()}_${i}_${j}`,
-          date: checkinTime.toISOString(),
-          mood: moods[Math.floor(Math.random() * moods.length)],
-          reflection: reflections[Math.floor(Math.random() * reflections.length)],
+          date: checkinDate.toISOString(),
+          mood: mood,
+          reflection: reflection,
           entryType: 'text',
           voiceId: null,
-          thoughts: '',
-          partId: Math.random() > 0.7 ? 'inner-critic' : null, // 30% chance of parts work
-          restMode: Math.random() > 0.8, // 20% chance of rest mode
+          voiceDuration: null,
+          bodyMap: null,
+          partId: null,
+          restMode: false
         });
       }
     }
-
-    // Save test data
-    await AsyncStorage.setItem(CHECKINS_KEY, JSON.stringify(testCheckins));
     
-    // Generate some sample insights for memory vault
+    // Save test data
+    await AsyncStorage.setItem('checkins', JSON.stringify(testCheckins));
+    
+    // Generate some sample insights
     const sampleInsights = [
       {
         id: 'insight_1',
-        date: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-        insight: 'I notice I feel most peaceful in the early morning hours.',
-        emotion: 'calm',
-        context: 'Daily reflection pattern',
-        source: 'insight_engine',
-        userNote: 'This is when I should schedule my most important tasks.'
+        title: 'Morning Energy Pattern',
+        content: 'You tend to feel most positive in the morning hours, particularly around 9-11 AM.',
+        type: 'pattern',
+        date: new Date().toISOString(),
+        starred: false
       },
       {
-        id: 'insight_2',
-        date: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString(),
-        insight: 'Stress often comes from trying to control things I cannot change.',
-        emotion: 'stressed',
-        context: 'Weekly pattern analysis',
-        source: 'journal_entry',
-        userNote: 'Need to practice acceptance more.'
+        id: 'insight_2', 
+        title: 'Stress Management',
+        content: 'When feeling stressed, you often find relief through reflection and self-awareness.',
+        type: 'insight',
+        date: new Date().toISOString(),
+        starred: false
       }
     ];
     
@@ -83,15 +107,12 @@ const generateTestData = async () => {
     
     Alert.alert(
       'Test Data Generated!',
-      `Created ${testCheckins.length} check-ins and ${sampleInsights.length} insights. Check the Insights and Memory Vault tabs to see the data.`,
+      `Created ${testCheckins.length} check-ins over 30 days with varied moods and times. Check the Progress and Insights tabs to see the data!`,
       [{ text: 'OK' }]
     );
-    
-    return true;
   } catch (error) {
     console.error('Error generating test data:', error);
-    Alert.alert('Error', 'Failed to generate test data.');
-    return false;
+    Alert.alert('Error', 'Failed to generate test data');
   }
 };
 
@@ -189,10 +210,8 @@ export default function HomeScreen() {
   };
 
   const handleGenerateTestData = async () => {
-    const success = await generateTestData();
-    if (success) {
-      loadTodayData(); // Refresh the data
-    }
+    await generateTestData();
+    loadTodayData(); // Refresh the data
   };
 
   if (showCheckinFlow) {

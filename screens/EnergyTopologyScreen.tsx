@@ -101,8 +101,8 @@ export default function EnergyTopologyScreen({ route }: EnergyTopologyScreenProp
       // For new users with limited data, adjust the time range
       if (checkins.length < 7) {
         // If less than 7 entries, show all available days plus some padding
-        const firstCheckinDate = new Date(Math.min(...checkins.map((c: any) => new Date(c.timestamp).getTime())));
-        const lastCheckinDate = new Date(Math.max(...checkins.map((c: any) => new Date(c.timestamp).getTime())));
+        const firstCheckinDate = new Date(Math.min(...checkins.map((c: any) => new Date(c.date).getTime())));
+        const lastCheckinDate = new Date(Math.max(...checkins.map((c: any) => new Date(c.date).getTime())));
         const daysBetween = Math.ceil((lastCheckinDate.getTime() - firstCheckinDate.getTime()) / (1000 * 60 * 60 * 24));
         daysToLookBack = Math.max(daysBetween + 2, 3); // At least 3 days, plus 2 days padding
       }
@@ -113,7 +113,7 @@ export default function EnergyTopologyScreen({ route }: EnergyTopologyScreenProp
       const dailyData: { [key: string]: any[] } = {};
       
       checkins.forEach((checkin: any) => {
-        const checkinDate = new Date(checkin.timestamp);
+        const checkinDate = new Date(checkin.date);
         if (checkinDate >= startDate) {
           const dateKey = checkinDate.toISOString().split('T')[0];
           if (!dailyData[dateKey]) {
@@ -138,13 +138,13 @@ export default function EnergyTopologyScreen({ route }: EnergyTopologyScreenProp
           
           const checkinFrequency = Math.min(dayCheckins.length / 3, 1); // Normalize to 0-1
           const reflectionLength = dayCheckins.reduce((total: number, c: any) => {
-            return total + (c.thoughts?.length || 0);
+            return total + (c.reflection?.length || 0);
           }, 0) / Math.max(dayCheckins.length, 1);
           const reflectionScore = Math.min(reflectionLength / 500, 1); // Normalize to 0-1
           
           // Time of day bonus (morning/evening check-ins get bonus)
           const timeBonus = dayCheckins.some((c: any) => {
-            const hour = new Date(c.timestamp).getHours();
+            const hour = new Date(c.date).getHours();
             return hour >= 6 && hour <= 10; // Morning check-ins
           }) ? 0.2 : 0;
           
@@ -169,7 +169,7 @@ export default function EnergyTopologyScreen({ route }: EnergyTopologyScreenProp
             moodColor: moodColorMap[dominantMood] || '#FFEAA7',
             checkins: dayCheckins.length,
             reflectionLength: Math.round(reflectionLength),
-            timeOfDay: dayCheckins[0] ? new Date(dayCheckins[0].timestamp).getHours() + ':00' : 'N/A',
+            timeOfDay: dayCheckins[0] ? new Date(dayCheckins[0].date).getHours() + ':00' : 'N/A',
             dailyCheckins: dayCheckins, // Store daily check-ins
           });
         } else {
@@ -456,7 +456,7 @@ export default function EnergyTopologyScreen({ route }: EnergyTopologyScreenProp
                             <Text style={styles.dailyTimelineTitle}>Energy throughout the day:</Text>
                             <View style={styles.dailyTimeline}>
                               {selectedPoint.dailyCheckins.map((checkin, index) => {
-                                const hour = new Date(checkin.timestamp).getHours();
+                                const hour = new Date(checkin.date).getHours();
                                 const energyScore = moodEnergyMap[checkin.mood] || 5;
                                 const timelinePosition = (hour / 24) * 100; // Position based on hour of day
                                 
@@ -489,7 +489,7 @@ export default function EnergyTopologyScreen({ route }: EnergyTopologyScreenProp
                                 <View style={styles.dailyCheckinTimeContainer}>
                                   <Ionicons name="time-outline" size={14} color="#666" />
                                   <Text style={styles.dailyCheckinTime}>
-                                    {new Date(checkin.timestamp).toLocaleTimeString('en-US', { 
+                                    {new Date(checkin.date).toLocaleTimeString('en-US', { 
                                       hour: 'numeric', 
                                       minute: '2-digit',
                                       hour12: true 

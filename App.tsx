@@ -88,8 +88,7 @@ import {
   audioRecorder, 
   saveAudioRecording, 
   transcribeAudio,
-  VoiceRecording,
-  cleanupInvalidAudioFiles
+  VoiceRecording
 } from './utils/audioManager';
 
 const Tab = createBottomTabNavigator();
