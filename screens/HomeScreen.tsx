@@ -1,12 +1,46 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
   View, Text, TouchableOpacity, StyleSheet, SafeAreaView, 
-  ScrollView, Alert, KeyboardAvoidingView, Platform 
+  ScrollView, Alert, KeyboardAvoidingView, Platform, Modal 
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import * as Animatable from 'react-native-animatable';
-import { CheckinFlow } from '../App';
+
+import { generateCheckInInsights } from '../utils/unifiedInsights';
+import { 
+  useFeatureAvailability, 
+  useUnlockableFeatures, 
+  useUserProfile 
+} from '../utils/stateManager';
+import ErrorBoundary from '../components/ErrorBoundary';
+import { withErrorHandling, showErrorAlert } from '../utils/errorHandler';
+
+// Import moods and formatHour from App.tsx
+const moods = [
+  { value: 'happy', label: 'Happy' },
+  { value: 'excited', label: 'Excited' },
+  { value: 'grateful', label: 'Grateful' },
+  { value: 'calm', label: 'Calm' },
+  { value: 'content', label: 'Content' },
+  { value: 'okay', label: 'Okay' },
+  { value: 'neutral', label: 'Neutral' },
+  { value: 'tired', label: 'Tired' },
+  { value: 'sad', label: 'Sad' },
+  { value: 'anxious', label: 'Anxious' },
+  { value: 'stressed', label: 'Stressed' },
+  { value: 'angry', label: 'Angry' },
+  { value: 'frustrated', label: 'Frustrated' },
+  { value: 'overwhelmed', label: 'Overwhelmed' },
+  { value: 'mixed', label: 'Mixed' }
+];
+
+const formatHour = (hour: number) => {
+  if (hour === 0) return 12;
+  if (hour > 12) return hour - 12;
+  return hour;
+};
 
 const CHECKINS_KEY = 'checkins';
 const PREFERENCE_KEY = '@MirrorEngine:checkinPreference';
@@ -120,112 +154,131 @@ const generateTestData = async () => {
   }
 };
 
-export default function HomeScreen() {
-  const [showCheckinFlow, setShowCheckinFlow] = useState(false);
-  const [checkinMode, setCheckinMode] = useState<'quick' | 'full' | null>(null);
+function HomeScreenContent() {
+
   const [userPreference, setUserPreference] = useState<'quick' | 'full' | null>(null);
   const [todayCheckins, setTodayCheckins] = useState<any[]>([]);
   const [currentStreak, setCurrentStreak] = useState(0);
   const [isRestMode, setIsRestMode] = useState(false);
+  const [latestInsight, setLatestInsight] = useState<any>(null);
+  const [showInsight, setShowInsight] = useState(false);
+
+  // Feature progress state
+  const [userProfile] = useUserProfile();
+  const unlockableFeatures = useUnlockableFeatures();
+
+  // Memoized computed values
+  const todaySummary = useMemo(() => {
+    if (todayCheckins.length === 0) {
+      return { message: 'No check-ins today', mood: null };
+    }
+    
+    const latestCheckin = todayCheckins[todayCheckins.length - 1];
+    const moodCounts: Record<string, number> = {};
+    todayCheckins.forEach(checkin => {
+      if (checkin.mood) {
+        moodCounts[checkin.mood] = (moodCounts[checkin.mood] || 0) + 1;
+      }
+    });
+    
+    const mostFrequentMood = Object.entries(moodCounts).reduce((a, b) => 
+      moodCounts[a[0]] > moodCounts[b[0]] ? a : b
+    )[0];
+    
+    return {
+      message: `You've checked in ${todayCheckins.length} time${todayCheckins.length > 1 ? 's' : ''} today`,
+      mood: mostFrequentMood || latestCheckin.mood
+    };
+  }, [todayCheckins]);
+
+  const featureProgressText = useMemo(() => {
+    if (unlockableFeatures.length === 0) return null;
+    const nextFeature = unlockableFeatures[0];
+    return `${nextFeature.progress.current}/${nextFeature.progress.required} check-ins to unlock ${nextFeature.name}`;
+  }, [unlockableFeatures]);
 
   useEffect(() => {
     loadUserPreference();
     loadTodayData();
   }, []);
 
-  const loadUserPreference = async () => {
-    try {
-      const preference = await AsyncStorage.getItem(PREFERENCE_KEY);
-      if (preference) {
-        setUserPreference(preference as 'quick' | 'full');
-      }
-    } catch (error) {
-      console.log('Error loading user preference:', error);
+  const loadUserPreference = withErrorHandling(async () => {
+    const preference = await AsyncStorage.getItem(PREFERENCE_KEY);
+    if (preference) {
+      setUserPreference(preference as 'quick' | 'full');
     }
-  };
+  }, { componentName: 'HomeScreen', errorMessage: 'Failed to load user preference' });
 
-  const loadTodayData = async () => {
-    try {
-      const checkinsRaw = await AsyncStorage.getItem(CHECKINS_KEY);
-      const checkins = checkinsRaw ? JSON.parse(checkinsRaw) : [];
+  const loadTodayData = withErrorHandling(async () => {
+    const checkinsRaw = await AsyncStorage.getItem(CHECKINS_KEY);
+    const checkins = checkinsRaw ? JSON.parse(checkinsRaw) : [];
+    
+    // Filter today's check-ins
+    const today = new Date().toDateString();
+    const todaysEntries = checkins.filter((c: any) => 
+      new Date(c.date).toDateString() === today
+    );
+    setTodayCheckins(todaysEntries);
+
+    // Calculate current streak
+    let streak = 0;
+    const sortedCheckins = [...checkins].sort((a, b) => 
+      new Date(b.date).getTime() - new Date(a.date).getTime()
+    );
+    
+    let currentDate = new Date();
+    for (const checkin of sortedCheckins) {
+      const checkinDate = new Date(checkin.date);
+      const diffDays = Math.floor((currentDate.getTime() - checkinDate.getTime()) / (1000 * 60 * 60 * 24));
       
-      // Filter today's check-ins
-      const today = new Date().toDateString();
-      const todaysEntries = checkins.filter((c: any) => 
-        new Date(c.date).toDateString() === today
-      );
-      setTodayCheckins(todaysEntries);
-
-      // Calculate current streak
-      let streak = 0;
-      const sortedCheckins = [...checkins].sort((a, b) => 
-        new Date(b.date).getTime() - new Date(a.date).getTime()
-      );
-      
-      let currentDate = new Date();
-      for (const checkin of sortedCheckins) {
-        const checkinDate = new Date(checkin.date);
-        const diffDays = Math.floor((currentDate.getTime() - checkinDate.getTime()) / (1000 * 60 * 60 * 24));
-        
-        if (diffDays === streak) {
-          streak++;
-        } else {
-          break;
-        }
+      if (diffDays === streak) {
+        streak++;
+      } else {
+        break;
       }
-      setCurrentStreak(streak);
-
-      // Check Rest Mode setting
-      const settingsRaw = await AsyncStorage.getItem('@MirrorEngine:settings');
-      if (settingsRaw) {
-        const settings = JSON.parse(settingsRaw);
-        setIsRestMode(settings.restMode || false);
-      }
-    } catch (error) {
-      console.log('Error loading today data:', error);
     }
-  };
+    setCurrentStreak(streak);
 
-  const handleQuickCheckin = () => {
-    setCheckinMode('quick');
-    setShowCheckinFlow(true);
+    // Check Rest Mode setting
+    const settingsRaw = await AsyncStorage.getItem('@MirrorEngine:settings');
+    if (settingsRaw) {
+      const settings = JSON.parse(settingsRaw);
+      setIsRestMode(settings.restMode || false);
+    }
+  }, { componentName: 'HomeScreen', errorMessage: 'Failed to load today data' });
+
+  const navigation = useNavigation();
+
+  const handleQuickCheckin = useCallback(() => {
     saveUserPreference('quick');
-  };
+    (navigation as any).navigate('CheckinFlow', { mode: 'quick' });
+  }, [navigation]);
 
-  const handleFullCheckin = () => {
-    setCheckinMode('full');
-    setShowCheckinFlow(true);
+  const handleFullCheckin = useCallback(() => {
     saveUserPreference('full');
-  };
+    (navigation as any).navigate('CheckinFlow', { mode: 'full' });
+  }, [navigation]);
 
-  const saveUserPreference = async (preference: 'quick' | 'full') => {
-    try {
-      await AsyncStorage.setItem(PREFERENCE_KEY, preference);
-      setUserPreference(preference);
-    } catch (error) {
-      console.log('Error saving user preference:', error);
+  const saveUserPreference = withErrorHandling(async (preference: 'quick' | 'full') => {
+    await AsyncStorage.setItem(PREFERENCE_KEY, preference);
+    setUserPreference(preference);
+  }, { componentName: 'HomeScreen', errorMessage: 'Failed to save user preference' });
+
+  const handleCheckinComplete = useCallback(withErrorHandling(async (checkinData?: any) => {
+    // Generate insights if we have checkin data
+    if (checkinData) {
+      const insight = await generateCheckInInsights(checkinData);
+      setLatestInsight(insight);
+      setShowInsight(true);
     }
-  };
-
-  const handleCheckinComplete = () => {
-    setShowCheckinFlow(false);
-    setCheckinMode(null);
+    
     loadTodayData(); // Refresh data after check-in
-  };
+  }, { componentName: 'HomeScreen', errorMessage: 'Failed to complete check-in' }), []);
 
-  const handleGenerateTestData = async () => {
+  const handleGenerateTestData = withErrorHandling(async () => {
     await generateTestData();
     loadTodayData(); // Refresh the data
-  };
-
-  if (showCheckinFlow) {
-    return (
-      <CheckinFlow 
-        mode={checkinMode}
-        onComplete={handleCheckinComplete}
-      />
-    );
-  }
+  }, { componentName: 'HomeScreen', errorMessage: 'Failed to generate test data' });
 
   return (
     <SafeAreaView style={[styles.container, isRestMode && styles.containerRestMode]}>
@@ -257,6 +310,15 @@ export default function HomeScreen() {
               {isRestMode ? 'Take a moment to check in' : 'How are you feeling right now?'}
             </Text>
           </Animatable.View>
+
+          {/* Feature Progress Indicator */}
+          {unlockableFeatures.length > 0 && !isRestMode && (
+            <Animatable.View animation="fadeInUp" delay={250} style={styles.featureProgressIndicator}>
+              <Text style={styles.featureProgressText}>
+                🎉 {unlockableFeatures.length} feature{unlockableFeatures.length !== 1 ? 's' : ''} ready to unlock!
+              </Text>
+            </Animatable.View>
+          )}
 
           {/* Today's Check-ins Summary */}
           {todayCheckins.length > 0 && (
@@ -307,17 +369,13 @@ export default function HomeScreen() {
                   {userPreference === 'quick' && (
                     <View style={styles.lastUsedIndicator}>
                       <Ionicons name="checkmark-circle" size={16} color="#666" />
+                      <Text style={styles.lastUsedText}>Last used</Text>
                     </View>
                   )}
                 </View>
                 <Text style={styles.buttonDescription}>
-                  Just mood + optional note • Takes 30 seconds
+                  Just mood and reflection
                 </Text>
-                <View style={styles.buttonFeatures}>
-                  <Text style={styles.featureText}>✓ Mood selection</Text>
-                  <Text style={styles.featureText}>✓ Quick note (optional)</Text>
-                  <Text style={styles.featureText}>✓ Skip Parts & Body Map</Text>
-                </View>
               </View>
             </TouchableOpacity>
 
@@ -332,35 +390,122 @@ export default function HomeScreen() {
             >
               <View style={styles.buttonContent}>
                 <View style={styles.buttonHeader}>
-                  <Ionicons name="compass" size={24} color="#fff" />
+                  <Ionicons name="layers" size={24} color="#fff" />
                   <Text style={styles.buttonTitle}>Full Check-in</Text>
                   {userPreference === 'full' && (
                     <View style={styles.lastUsedIndicator}>
                       <Ionicons name="checkmark-circle" size={16} color="#666" />
+                      <Text style={styles.lastUsedText}>Last used</Text>
                     </View>
                   )}
                 </View>
                 <Text style={styles.buttonDescription}>
-                  Complete reflection journey • 3-5 minutes
+                  {/* STREAMLINE: Body map and parts work commented out for launch */}
+                  Mood and reflection
                 </Text>
-                <View style={styles.buttonFeatures}>
-                  <Text style={styles.featureText}>✓ Mood selection</Text>
-                  <Text style={styles.featureText}>✓ Deep reflection</Text>
-                  <Text style={styles.featureText}>✓ Parts Work</Text>
-                  <Text style={styles.featureText}>✓ Body mapping</Text>
-                </View>
               </View>
             </TouchableOpacity>
           </Animatable.View>
 
-          {/* Help Text */}
-          <Animatable.View animation="fadeInUp" delay={500} style={styles.helpContainer}>
-            <Text style={styles.helpText}>
-              💡 Both options save to the same data structure. Choose what works best for you right now.
-            </Text>
-          </Animatable.View>
+          {/* Recent Check-ins */}
+          {todayCheckins.length > 0 && (
+            <Animatable.View animation="fadeInUp" delay={500} style={styles.recentContainer}>
+              <Text style={styles.recentTitle}>Today's Reflections</Text>
+              {todayCheckins.map((checkin, index) => {
+                // Extract hour and minute from date if not available as separate properties
+                let hour = checkin.hour;
+                let minute = checkin.minute;
+                
+                if (hour === undefined || minute === undefined) {
+                  const checkinDate = new Date(checkin.date);
+                  hour = checkinDate.getHours();
+                  minute = checkinDate.getMinutes();
+                }
+                
+                return (
+                  <View key={checkin.id} style={styles.recentItem}>
+                    <View style={styles.recentHeader}>
+                      <Text style={styles.recentTime}>
+                        {formatHour(hour || 0)}:{(minute || 0).toString().padStart(2, '0')}
+                      </Text>
+                      <Text style={styles.recentMood}>
+                        {moods.find(m => m.value === checkin.mood)?.label || 'Unknown'}
+                      </Text>
+                    </View>
+                    {checkin.reflection && (
+                      <Text style={styles.recentReflection} numberOfLines={2}>
+                        {checkin.reflection}
+                      </Text>
+                    )}
+                  </View>
+                );
+              })}
+            </Animatable.View>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
+
+
+
+      {/* Insight Modal */}
+      {showInsight && latestInsight && (
+        <Modal
+          visible={showInsight}
+          animationType="fade"
+          transparent={true}
+          onRequestClose={() => setShowInsight(false)}
+        >
+          <View style={styles.insightModalOverlay}>
+            <Animatable.View animation="zoomIn" style={styles.insightModalContent}>
+              <View style={styles.insightHeader}>
+                <Ionicons name="bulb-outline" size={24} color="#4CAF50" />
+                <Text style={styles.insightTitle}>Your Insight</Text>
+              </View>
+              
+              <View style={styles.insightBody}>
+                <Text style={styles.insightMoodScore}>
+                  Mood Score: {latestInsight.moodInsight.score}/10
+                </Text>
+                <Text style={styles.insightDescription}>
+                  {latestInsight.moodInsight.description}
+                </Text>
+                <Text style={styles.insightGuidance}>
+                  {latestInsight.moodInsight.guidance}
+                </Text>
+                
+                {latestInsight.patternInsight && (
+                  <View style={styles.patternInsightContainer}>
+                    <Text style={styles.patternInsightTitle}>Pattern Notice:</Text>
+                    <Text style={styles.patternInsightText}>
+                      {latestInsight.patternInsight}
+                    </Text>
+                  </View>
+                )}
+                
+                <View style={styles.nextStepsContainer}>
+                  <Text style={styles.nextStepsTitle}>Next Steps:</Text>
+                  {latestInsight.nextSteps.map((step: string, index: number) => (
+                    <Text key={index} style={styles.nextStepText}>
+                      • {step}
+                    </Text>
+                  ))}
+                </View>
+                
+                <Text style={styles.encouragementText}>
+                  {latestInsight.encouragement}
+                </Text>
+              </View>
+              
+              <TouchableOpacity
+                style={styles.insightCloseButton}
+                onPress={() => setShowInsight(false)}
+              >
+                <Text style={styles.insightCloseButtonText}>Got it!</Text>
+              </TouchableOpacity>
+            </Animatable.View>
+          </View>
+        </Modal>
+      )}
     </SafeAreaView>
   );
 }
@@ -416,18 +561,20 @@ const styles = StyleSheet.create({
   streakNumber: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#333',
+    color: '#4CAF50',
   },
   streakLabel: {
     fontSize: 14,
     color: '#666',
+    marginTop: 2,
   },
   title: {
     fontSize: 28,
-    fontWeight: 'bold',
+    fontWeight: '600',
     color: '#333',
     textAlign: 'center',
     marginBottom: 30,
+    lineHeight: 36,
   },
   titleRestMode: {
     color: '#666',
@@ -436,7 +583,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     padding: 16,
     borderRadius: 12,
-    marginBottom: 30,
+    marginBottom: 20,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
@@ -447,79 +594,11 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: '#333',
-    marginBottom: 4,
+    marginBottom: 8,
   },
   todaySummaryText: {
     fontSize: 14,
     color: '#666',
-  },
-  optionsContainer: {
-    gap: 16,
-    marginBottom: 20,
-  },
-  checkinButton: {
-    borderRadius: 16,
-    padding: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 5,
-  },
-  quickCheckinButton: {
-    backgroundColor: '#4CAF50',
-  },
-  fullCheckinButton: {
-    backgroundColor: '#2196F3',
-  },
-  preferredButton: {
-    borderWidth: 2,
-    borderColor: '#666',
-  },
-  buttonContent: {
-    gap: 12,
-  },
-  buttonHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  buttonTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#fff',
-    flex: 1,
-  },
-  lastUsedIndicator: {
-    marginLeft: 8,
-  },
-  buttonDescription: {
-    fontSize: 14,
-    color: '#fff',
-    opacity: 0.9,
-  },
-  buttonFeatures: {
-    gap: 4,
-  },
-  featureText: {
-    fontSize: 13,
-    color: '#fff',
-    opacity: 0.8,
-  },
-  helpContainer: {
-    backgroundColor: '#fff',
-    padding: 16,
-    borderRadius: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  helpText: {
-    fontSize: 14,
-    color: '#666',
-    textAlign: 'center',
     lineHeight: 20,
   },
   testDataContainer: {
@@ -554,4 +633,250 @@ const styles = StyleSheet.create({
     color: '#666',
     textAlign: 'center',
   },
+  optionsContainer: {
+    marginBottom: 20,
+  },
+  checkinButton: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 20,
+    marginBottom: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  quickCheckinButton: {
+    borderLeftWidth: 4,
+    borderLeftColor: '#4CAF50',
+  },
+  fullCheckinButton: {
+    borderLeftWidth: 4,
+    borderLeftColor: '#2196F3',
+  },
+  preferredButton: {
+    borderWidth: 2,
+    borderColor: '#4CAF50',
+  },
+  buttonContent: {
+    flex: 1,
+  },
+  buttonHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  buttonTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#333',
+    flex: 1,
+    marginLeft: 12,
+  },
+  lastUsedIndicator: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  lastUsedText: {
+    fontSize: 12,
+    color: '#666',
+    marginLeft: 4,
+  },
+  buttonDescription: {
+    fontSize: 14,
+    color: '#666',
+    lineHeight: 20,
+  },
+  helpContainer: {
+    backgroundColor: '#fff',
+    padding: 16,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  helpText: {
+    fontSize: 14,
+    color: '#666',
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  recentContainer: {
+    marginTop: 20,
+  },
+  recentTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 12,
+  },
+  recentItem: {
+    backgroundColor: '#fff',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  recentHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  recentTime: {
+    fontSize: 14,
+    color: '#666',
+    fontWeight: '500',
+  },
+  recentMood: {
+    fontSize: 14,
+    color: '#4CAF50',
+    fontWeight: '600',
+  },
+  recentReflection: {
+    fontSize: 14,
+    color: '#333',
+    lineHeight: 20,
+  },
+  featureText: {
+    fontSize: 13,
+    color: '#fff',
+    opacity: 0.8,
+  },
+  // Insight Modal Styles
+  insightModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  insightModalContent: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 24,
+    width: '100%',
+    maxWidth: 400,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  insightHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 20,
+    gap: 12,
+  },
+  insightTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  insightBody: {
+    marginBottom: 24,
+  },
+  insightMoodScore: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#4CAF50',
+    marginBottom: 12,
+  },
+  insightDescription: {
+    fontSize: 16,
+    color: '#333',
+    marginBottom: 8,
+    lineHeight: 22,
+  },
+  insightGuidance: {
+    fontSize: 14,
+    color: '#666',
+    marginBottom: 16,
+    lineHeight: 20,
+  },
+  patternInsightContainer: {
+    backgroundColor: '#f8f9fa',
+    padding: 12,
+    borderRadius: 8,
+    marginBottom: 16,
+  },
+  patternInsightTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 4,
+  },
+  patternInsightText: {
+    fontSize: 14,
+    color: '#666',
+    lineHeight: 18,
+  },
+  nextStepsContainer: {
+    marginBottom: 16,
+  },
+  nextStepsTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 8,
+  },
+  nextStepText: {
+    fontSize: 14,
+    color: '#666',
+    marginBottom: 4,
+    lineHeight: 18,
+  },
+  encouragementText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#4CAF50',
+    textAlign: 'center',
+    marginTop: 8,
+  },
+  insightCloseButton: {
+    backgroundColor: '#4CAF50',
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  insightCloseButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  // Feature Progress Indicator Styles
+  featureProgressIndicator: {
+    backgroundColor: '#e8f5e9',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    alignSelf: 'center',
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#4CAF50',
+  },
+  featureProgressText: {
+    fontSize: 14,
+    color: '#2e7d32',
+    fontWeight: '600',
+  },
 });
+
+// Wrap HomeScreen with Error Boundary
+export default function HomeScreen() {
+  return (
+    <ErrorBoundary componentName="HomeScreen">
+      <HomeScreenContent />
+    </ErrorBoundary>
+  );
+}

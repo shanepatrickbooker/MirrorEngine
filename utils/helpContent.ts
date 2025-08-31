@@ -271,6 +271,20 @@ export const HELP_CONTENT: Record<string, HelpContent> = {
     related: ["Starring insights", "Search function"]
   },
 
+  time_river: {
+    title: "Time River",
+    content: "Your emotional journey visualized as a flowing river. The river's width shows your emotional range, color reflects your dominant mood, and flow speed indicates how quickly your emotions change.",
+    tips: [
+      "Scroll horizontally to explore your journey",
+      "Tap segments to see detailed insights",
+      "Wider rivers show emotional flexibility",
+      "Tributaries represent personal insights",
+      "Pools indicate calm reflection periods",
+      "Rapids show intense emotional periods"
+    ],
+    related: ["Emotional patterns", "Growth tracking", "Progress insights"]
+  },
+
   // Quarterly Review
   quarterly_overview: {
     title: "Quarterly Reflection",

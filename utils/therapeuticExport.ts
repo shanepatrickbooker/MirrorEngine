@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { analyzeEmotionalTrends } from './patternAnalysis';
 import { calculateGrowthMetrics } from './emotionalGrowthTracker';
 
 interface CheckinData {

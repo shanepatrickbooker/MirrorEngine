@@ -30,35 +30,57 @@ export default function MoodChart({ data }: MoodChartProps) {
   const pointRadius = 4;
   const lineWidth = 2;
 
-  // Calculate points for the line chart
+  // Calculate points for the line chart with proper validation
   const points = data.map((item, index) => {
-    const x = (index / (data.length - 1)) * chartWidth;
-    const y = chartHeight - ((item.moodScore - minScore) / (maxScore - minScore)) * chartHeight;
+    // Ensure valid mood score
+    const validScore = Math.max(minScore, Math.min(maxScore, item.moodScore || 5));
+    
+    // Calculate x position with bounds checking
+    const x = Math.max(0, Math.min(chartWidth, (index / Math.max(1, data.length - 1)) * chartWidth));
+    
+    // Calculate y position with bounds checking
+    const y = Math.max(0, Math.min(chartHeight, chartHeight - ((validScore - minScore) / (maxScore - minScore)) * chartHeight));
+    
     return { x, y, item };
   });
 
-  // Create SVG-like path for the line
+  // Create SVG-like path for the line with validation
   const createLinePath = () => {
     if (points.length < 2) return '';
     
     let path = `M ${points[0].x} ${points[0].y}`;
     for (let i = 1; i < points.length; i++) {
-      path += ` L ${points[i].x} ${points[i].y}`;
+      const point = points[i];
+      // Ensure valid coordinates
+      if (!isNaN(point.x) && !isNaN(point.y)) {
+        path += ` L ${point.x} ${point.y}`;
+      }
     }
     return path;
   };
 
-  // Create area fill path
+  // Create area fill path with validation
   const createAreaPath = () => {
     if (points.length < 2) return '';
     
     let path = `M ${points[0].x} ${points[0].y}`;
     for (let i = 1; i < points.length; i++) {
-      path += ` L ${points[i].x} ${points[i].y}`;
+      const point = points[i];
+      // Ensure valid coordinates
+      if (!isNaN(point.x) && !isNaN(point.y)) {
+        path += ` L ${point.x} ${point.y}`;
+      }
     }
-    path += ` L ${points[points.length - 1].x} ${chartHeight}`;
-    path += ` L ${points[0].x} ${chartHeight}`;
-    path += ' Z';
+    
+    const lastPoint = points[points.length - 1];
+    const firstPoint = points[0];
+    
+    if (!isNaN(lastPoint.x) && !isNaN(firstPoint.x)) {
+      path += ` L ${lastPoint.x} ${chartHeight}`;
+      path += ` L ${firstPoint.x} ${chartHeight}`;
+      path += ' Z';
+    }
+    
     return path;
   };
 
@@ -78,7 +100,7 @@ export default function MoodChart({ data }: MoodChartProps) {
         {/* Grid lines */}
         <View style={styles.gridContainer}>
           {[10, 8, 6, 4, 2, 0].map((score) => {
-            const y = chartHeight - ((score - minScore) / (maxScore - minScore)) * chartHeight;
+            const y = Math.max(0, Math.min(chartHeight, chartHeight - ((score - minScore) / (maxScore - minScore)) * chartHeight));
             return (
               <View
                 key={score}
@@ -99,10 +121,16 @@ export default function MoodChart({ data }: MoodChartProps) {
           {points.map((point, index) => {
             if (index === 0) return null;
             const prevPoint = points[index - 1];
+            
+            // Validate coordinates before rendering
+            if (isNaN(prevPoint.x) || isNaN(prevPoint.y) || isNaN(point.x) || isNaN(point.y)) {
+              return null;
+            }
+            
             const height = chartHeight - point.y;
-            const width = point.x - prevPoint.x;
-            const left = prevPoint.x;
-            const top = point.y;
+            const width = Math.max(0, point.x - prevPoint.x);
+            const left = Math.max(0, prevPoint.x);
+            const top = Math.max(0, point.y);
             
             return (
               <View
@@ -126,6 +154,12 @@ export default function MoodChart({ data }: MoodChartProps) {
           {points.map((point, index) => {
             if (index === 0) return null;
             const prevPoint = points[index - 1];
+            
+            // Validate coordinates before rendering
+            if (isNaN(prevPoint.x) || isNaN(prevPoint.y) || isNaN(point.x) || isNaN(point.y)) {
+              return null;
+            }
+            
             const length = Math.sqrt(
               Math.pow(point.x - prevPoint.x, 2) + Math.pow(point.y - prevPoint.y, 2)
             );
@@ -152,35 +186,46 @@ export default function MoodChart({ data }: MoodChartProps) {
 
         {/* Data points */}
         <View style={styles.pointsContainer}>
-          {points.map((point, index) => (
-            <View
-              key={index}
-              style={[
-                styles.dataPoint,
-                {
-                  left: point.x - pointRadius,
-                  top: point.y - pointRadius,
-                },
-              ]}
-            />
-          ))}
+          {points.map((point, index) => {
+            // Validate coordinates before rendering
+            if (isNaN(point.x) || isNaN(point.y)) {
+              return null;
+            }
+            
+            return (
+              <View
+                key={index}
+                style={[
+                  styles.dataPoint,
+                  {
+                    left: Math.max(0, point.x - pointRadius),
+                    top: Math.max(0, point.y - pointRadius),
+                  },
+                ]}
+              />
+            );
+          })}
         </View>
 
         {/* X-axis labels */}
         <View style={styles.xAxis}>
-          {data.map((item, index) => (
-            <Text
-              key={index}
-              style={[
-                styles.xAxisLabel,
-                {
-                  left: (index / (data.length - 1)) * chartWidth - 15,
-                },
-              ]}
-            >
-              {item.time}
-            </Text>
-          ))}
+          {data.map((item, index) => {
+            const xPosition = Math.max(0, Math.min(chartWidth, (index / Math.max(1, data.length - 1)) * chartWidth - 15));
+            
+            return (
+              <Text
+                key={index}
+                style={[
+                  styles.xAxisLabel,
+                  {
+                    left: xPosition,
+                  },
+                ]}
+              >
+                {item.time}
+              </Text>
+            );
+          })}
         </View>
       </View>
     </View>

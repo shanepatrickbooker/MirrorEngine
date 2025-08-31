@@ -58,8 +58,6 @@ export class SoundManager {
     if (!settings.soundEnabled || !settings.interactionSounds) return;
     
     const soundKey = `mood_${mood}`;
-    console.log(`🔊 Playing mood sound: ${soundKey}`);
-    
     // In production, play actual sound at volume * settings.soundVolume
     this.playHaptic('selection');
   }
@@ -67,8 +65,6 @@ export class SoundManager {
   async playInteractionSound(interaction: 'leaf_rustle' | 'bloom' | 'save' | 'voice_start' | 'voice_stop') {
     const settings = await getSettings();
     if (!settings.soundEnabled || !settings.interactionSounds) return;
-    
-    console.log(`🔊 Playing interaction sound: ${interaction}`);
     
     // Special haptic patterns for different interactions
     if (interaction === 'bloom') {
@@ -87,7 +83,6 @@ export class SoundManager {
     
     const soundKey = `ambient_${mood}`;
     if (this.sounds.has(soundKey)) {
-      console.log(`🎵 Starting ambient sound: ${soundKey} at volume ${settings.soundVolume}`);
       // In production, start looping ambient sound
       this.ambientLoop = { key: soundKey, playing: true };
     }
@@ -95,7 +90,6 @@ export class SoundManager {
   
   stopAmbientSound() {
     if (this.ambientLoop) {
-      console.log(`🔇 Stopping ambient sound: ${this.ambientLoop.key}`);
       // In production, stop the actual sound
       this.ambientLoop = null;
     }
@@ -146,7 +140,7 @@ export class SoundManager {
   
   updateVolume(volume: number) {
     // In production, update all playing sounds' volume
-    console.log(`🔊 Sound volume updated to: ${Math.round(volume * 100)}%`);
+    }%`);
   }
 }
 

@@ -59,7 +59,6 @@ export async function updateStarredInsight(insightId: string, updates: Partial<S
     );
     await AsyncStorage.setItem(STARRED_INSIGHTS_KEY, JSON.stringify(updatedInsights));
   } catch (error) {
-    console.error('Error updating starred insight:', error);
     throw new Error('Failed to update insight in memory vault');
   }
 }

@@ -18,7 +18,7 @@ class AppDelegate: RCTAppDelegate {
 
   override var moduleName: String? {
     get {
-      return "OWNLY"
+      return "MirrorEngine"
     }
     set {
       // This is a computed property, so we don't need to store the value

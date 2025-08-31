@@ -226,7 +226,7 @@ const ProgressScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                   {practiceStats.consistencyMessage}
                 </Text>
                 {mostFrequentMood && (
-                  <MoodLeaf mood={mostFrequentMood} size={28} />
+                  <MoodLeaf mood={mostFrequentMood} size="large" />
                 )}
               </View>
               <Text style={styles.welcomeSubtitle}>
@@ -581,7 +581,7 @@ const ProgressScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
           </>
         )}
 
-        {/* Body Map History Button */}
+        {/* STREAMLINE: Body Map History - commented out for launch
         <Animatable.View animation="fadeInUp" delay={600} style={styles.card}>
           <TouchableOpacity
             style={styles.bodyMapHistoryButton}
@@ -601,8 +601,9 @@ const ProgressScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             </View>
           </TouchableOpacity>
         </Animatable.View>
+        */}
 
-        {/* Parts Work History Button */}
+        {/* STREAMLINE: Parts Work History - commented out for launch
         <Animatable.View animation="fadeInUp" delay={700} style={styles.card}>
           <TouchableOpacity
             style={styles.partsWorkHistoryButton}
@@ -613,7 +614,7 @@ const ProgressScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                 <Text style={styles.partsWorkHistoryEmoji}>🎭</Text>
               </View>
               <View style={styles.partsWorkHistoryText}>
-                <Text style={styles.partsWorkHistoryTitle}>Parts Work History</Text>
+                <Text style={styles.partsWorkHistoryTitle}>Internal Family Systems History</Text>
                 <Text style={styles.partsWorkHistorySubtitle}>
                   View your inner parts patterns over time
                 </Text>
@@ -622,15 +623,15 @@ const ProgressScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             </View>
           </TouchableOpacity>
         </Animatable.View>
+        */}
 
-        {/* Visualize Your Journey Section */}
+        {/* STREAMLINE: Visualize Your Journey section removed - only had commented features
         <Animatable.View animation="fadeInUp" delay={800} style={styles.card}>
           <View style={styles.sectionHeader}>
             <Ionicons name="analytics-outline" size={24} color="#9c27b0" />
             <Text style={styles.sectionTitle}>Visualize Your Journey</Text>
           </View>
           
-          {/* Mood Rhythm Button */}
           <TouchableOpacity
             style={styles.moodRhythmButton}
             onPress={() => navigation.navigate('MoodRhythm')}
@@ -648,45 +649,8 @@ const ProgressScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
               <Ionicons name="chevron-forward" size={20} color="#ccc" />
             </View>
           </TouchableOpacity>
-
-          {/* Growth Garden Button */}
-          <TouchableOpacity
-            style={styles.growthGardenButton}
-            onPress={() => navigation.navigate('GrowthGarden')}
-          >
-            <View style={styles.growthGardenContent}>
-              <View style={styles.growthGardenIcon}>
-                <Text style={styles.growthGardenEmoji}>🌱</Text>
-              </View>
-              <View style={styles.growthGardenText}>
-                <Text style={styles.growthGardenTitle}>Your Growth Garden</Text>
-                <Text style={styles.growthGardenSubtitle}>
-                  Watch your personal growth bloom
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={20} color="#ccc" />
-            </View>
-          </TouchableOpacity>
-
-          {/* Energy Topology Button */}
-          <TouchableOpacity
-            style={styles.energyTopologyButton}
-            onPress={() => navigation.navigate('EnergyTopology')}
-          >
-            <View style={styles.energyTopologyContent}>
-              <View style={styles.energyTopologyIcon}>
-                <Text style={styles.energyTopologyEmoji}>🏔️</Text>
-              </View>
-              <View style={styles.energyTopologyText}>
-                <Text style={styles.energyTopologyTitle}>Energy Topology</Text>
-                <Text style={styles.energyTopologySubtitle}>
-                  Your energy landscape over time
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={20} color="#ccc" />
-            </View>
-          </TouchableOpacity>
         </Animatable.View>
+        */}
       </ScrollView>
     </SafeAreaView>
   );
@@ -1372,6 +1336,48 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   energyTopologySubtitle: {
+    fontSize: 14,
+    color: '#666',
+  },
+
+  // Time River Button Styles
+  timeRiverButton: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 20,
+    marginTop: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  timeRiverContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  timeRiverIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#e6f3ff',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 16,
+  },
+  timeRiverEmoji: {
+    fontSize: 24,
+  },
+  timeRiverText: {
+    flex: 1,
+  },
+  timeRiverTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 4,
+  },
+  timeRiverSubtitle: {
     fontSize: 14,
     color: '#666',
   },

@@ -44,7 +44,6 @@ export default function PhotoPicker({
         );
         return granted === PermissionsAndroid.RESULTS.GRANTED;
       } catch (err) {
-        console.warn(err);
         return false;
       }
     }
@@ -67,7 +66,6 @@ export default function PhotoPicker({
         );
         return granted === PermissionsAndroid.RESULTS.GRANTED;
       } catch (err) {
-        console.warn(err);
         return false;
       }
     }
@@ -77,11 +75,8 @@ export default function PhotoPicker({
 
   const handleTakePhoto = async () => {
     setShowOptions(false);
-    console.log('Attempting to launch camera...');
-    
     // Check if running on simulator
     if (Platform.OS === 'ios' && __DEV__) {
-      console.log('Running on iOS simulator - camera may not work');
       Alert.alert(
         'Simulator Notice', 
         'Camera functionality may not work properly in the iOS simulator. Please test on a real device for full camera functionality.',
@@ -118,11 +113,8 @@ export default function PhotoPicker({
         includeBase64: false,
       });
 
-      console.log('Camera result:', result);
-
       if (result.assets && result.assets[0] && result.assets[0].uri) {
         const newPhoto = result.assets[0].uri;
-        console.log('New photo URI:', newPhoto);
         if (photos.length < maxPhotos) {
           onPhotosChange([...photos, newPhoto]);
         } else {
@@ -140,11 +132,8 @@ export default function PhotoPicker({
 
   const handleChooseFromGallery = async () => {
     setShowOptions(false);
-    console.log('Attempting to launch image library...');
-    
     // Check if running on simulator and provide test images
     if (Platform.OS === 'ios' && __DEV__) {
-      console.log('Running on iOS simulator - providing test images');
       Alert.alert(
         'Simulator Test Mode', 
         'Since you\'re running in the simulator, would you like to add a test image?',
@@ -192,14 +181,11 @@ export default function PhotoPicker({
         includeBase64: false,
       });
 
-      console.log('Gallery result:', result);
-
       if (result.assets && result.assets.length > 0) {
         const newPhotos = result.assets
           .filter(asset => asset.uri)
           .map(asset => asset.uri!);
         
-        console.log('New photo URIs:', newPhotos);
         const totalPhotos = photos.length + newPhotos.length;
         if (totalPhotos <= maxPhotos) {
           onPhotosChange([...photos, ...newPhotos]);
@@ -211,7 +197,6 @@ export default function PhotoPicker({
         Alert.alert('Gallery Error', result.errorMessage || 'Failed to choose photo');
       }
     } catch (error) {
-      console.error('Error choosing photo:', error);
       Alert.alert('Error', 'Failed to choose photo. Please try again.');
     }
   };

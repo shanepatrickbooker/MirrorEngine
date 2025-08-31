@@ -54,8 +54,7 @@ export async function recordFeatureUsage(featureKey: string): Promise<void> {
     state.featureUsage[featureKey] = (state.featureUsage[featureKey] || 0) + 1;
     await AsyncStorage.setItem(DISCOVERY_HINTS_KEY, JSON.stringify(state));
   } catch (error) {
-    console.error('Error recording feature usage:', error);
-  }
+    }
 }
 
 export async function shouldShowHint(featureKey: string): Promise<boolean> {
@@ -106,8 +105,7 @@ export async function setDiscoveryEnabled(enabled: boolean): Promise<void> {
   try {
     await AsyncStorage.setItem(DISCOVERY_ENABLED_KEY, JSON.stringify(enabled));
   } catch (error) {
-    console.error('Error setting discovery enabled:', error);
-  }
+    }
 }
 
 export async function resetDiscoveryState(): Promise<void> {

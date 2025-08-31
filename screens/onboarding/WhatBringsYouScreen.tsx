@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   View, Text, TouchableOpacity, StyleSheet, 
-  ScrollView, Animated 
+  ScrollView, Animated, SafeAreaView 
 } from 'react-native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 
 interface WhatBringsYouScreenProps {
+  onBack: () => void;
   onContinue: (selections: string[]) => void;
   onSkip: () => void;
 }
@@ -15,11 +17,40 @@ const options = [
   { id: 'patterns', emoji: '🔄', label: 'Breaking patterns' },
   { id: 'stress', emoji: '🌊', label: 'Managing stress' },
   { id: 'relationships', emoji: '🤝', label: 'Improving relationships' },
-  { id: 'curious', emoji: '💡', label: 'Just curious' },
+  { id: 'self_awareness', emoji: '🔍', label: 'Self-awareness' },
+  { id: 'therapeutic', emoji: '🧘', label: 'Therapeutic support' },
+  { id: 'mindfulness', emoji: '🌿', label: 'Mindfulness practice' }
 ];
 
-export default function WhatBringsYouScreen({ onContinue, onSkip }: WhatBringsYouScreenProps) {
+export default function WhatBringsYouScreen({ onBack, onContinue, onSkip }: WhatBringsYouScreenProps) {
   const [selectedOptions, setSelectedOptions] = useState<string[]>([]);
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(30)).current;
+
+  useEffect(() => {
+    // Ensure animations are properly configured
+    const animations = [
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 800,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 600,
+        useNativeDriver: true,
+      })
+    ];
+
+    // Run animations in parallel to avoid conflicts
+    Animated.parallel(animations).start();
+
+    // Cleanup function to stop animations when component unmounts
+    return () => {
+      fadeAnim.stopAnimation();
+      slideAnim.stopAnimation();
+    };
+  }, [fadeAnim, slideAnim]);
 
   const toggleOption = (optionId: string) => {
     setSelectedOptions(prev => 
@@ -34,115 +65,151 @@ export default function WhatBringsYouScreen({ onContinue, onSkip }: WhatBringsYo
   };
 
   return (
-    <View style={styles.container}>
-      <ScrollView 
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.title}>
-            What brings you to OWNLY today?
-          </Text>
-          <Text style={styles.subtitle}>
-            (Optional)
-          </Text>
-        </View>
-
-        {/* Options */}
-        <View style={styles.optionsContainer}>
-          {options.map((option) => (
-            <TouchableOpacity
-              key={option.id}
-              style={[
-                styles.optionCard,
-                selectedOptions.includes(option.id) && styles.optionCardSelected
-              ]}
-              onPress={() => toggleOption(option.id)}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.optionEmoji}>{option.emoji}</Text>
-              <Text style={[
-                styles.optionLabel,
-                selectedOptions.includes(option.id) && styles.optionLabelSelected
-              ]}>
-                {option.label}
-              </Text>
-              {selectedOptions.includes(option.id) && (
-                <View style={styles.checkmark}>
-                  <Text style={styles.checkmarkText}>✓</Text>
-                </View>
-              )}
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {/* Selection count */}
-        {selectedOptions.length > 0 && (
-          <Text style={styles.selectionCount}>
-            {selectedOptions.length} selected
-          </Text>
-        )}
-      </ScrollView>
-
-      {/* Buttons */}
-      <View style={styles.buttonContainer}>
-        <TouchableOpacity 
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.container}>
+        <Animated.View 
           style={[
-            styles.continueButton,
-            selectedOptions.length === 0 && styles.continueButtonDisabled
+            styles.content,
+            {
+              opacity: fadeAnim,
+              transform: [{ translateY: slideAnim }]
+            }
           ]}
-          onPress={handleContinue}
-          disabled={selectedOptions.length === 0}
-          activeOpacity={0.8}
         >
-          <Text style={[
-            styles.continueButtonText,
-            selectedOptions.length === 0 && styles.continueButtonTextDisabled
-          ]}>
-            Continue
-          </Text>
-        </TouchableOpacity>
+          {/* Header */}
+          <View style={styles.header}>
+            <TouchableOpacity onPress={onBack} style={styles.backButton}>
+              <Ionicons name="arrow-back" size={24} color="#666" />
+            </TouchableOpacity>
+            <View style={styles.headerContent}>
+              <Text style={styles.title}>What brings you here?</Text>
+              <Text style={styles.subtitle}>
+                Select what resonates with you (you can choose multiple)
+              </Text>
+            </View>
+          </View>
 
-        <TouchableOpacity 
-          style={styles.skipButton}
-          onPress={onSkip}
-          activeOpacity={0.6}
-        >
-          <Text style={styles.skipButtonText}>Skip</Text>
-        </TouchableOpacity>
+          <ScrollView 
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+            style={styles.scrollView}
+          >
+            {/* Options */}
+            <View style={styles.optionsContainer}>
+              {options.map((option) => (
+                <TouchableOpacity
+                  key={option.id}
+                  style={[
+                    styles.optionCard,
+                    selectedOptions.includes(option.id) && styles.optionCardSelected
+                  ]}
+                  onPress={() => toggleOption(option.id)}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.optionEmoji}>{option.emoji}</Text>
+                  <Text style={[
+                    styles.optionLabel,
+                    selectedOptions.includes(option.id) && styles.optionLabelSelected
+                  ]}>
+                    {option.label}
+                  </Text>
+                  {selectedOptions.includes(option.id) && (
+                    <View style={styles.checkmark}>
+                      <Text style={styles.checkmarkText}>✓</Text>
+                    </View>
+                  )}
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            {/* Selection count */}
+            {selectedOptions.length > 0 && (
+              <Text style={styles.selectionCount}>
+                {selectedOptions.length} selected
+              </Text>
+            )}
+          </ScrollView>
+
+          {/* Buttons */}
+          <View style={styles.buttonContainer}>
+            <TouchableOpacity 
+              style={[
+                styles.continueButton,
+                selectedOptions.length === 0 && styles.continueButtonDisabled
+              ]}
+              onPress={handleContinue}
+              disabled={selectedOptions.length === 0}
+              activeOpacity={0.8}
+            >
+              <Text style={[
+                styles.continueButtonText,
+                selectedOptions.length === 0 && styles.continueButtonTextDisabled
+              ]}>
+                Continue
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity 
+              style={styles.skipButton}
+              onPress={onSkip}
+              activeOpacity={0.6}
+            >
+              <Text style={styles.skipButtonText}>Skip</Text>
+            </TouchableOpacity>
+          </View>
+        </Animated.View>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#fff',
+  },
   container: {
     flex: 1,
     backgroundColor: '#fff',
   },
-  scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: 24,
-    paddingTop: 60,
-    paddingBottom: 20,
+  content: {
+    flex: 1,
   },
   header: {
-    alignItems: 'center',
-    marginBottom: 40,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 20,
+    backgroundColor: '#f8f9fa',
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+  backButton: {
+    padding: 10,
+    marginRight: 10,
+  },
+  headerContent: {
+    flex: 1,
   },
   title: {
     fontSize: 22,
     fontWeight: '600',
     color: '#333',
-    textAlign: 'center',
-    lineHeight: 30,
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 16,
     color: '#666',
     fontStyle: 'italic',
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 20,
   },
   optionsContainer: {
     gap: 12,
@@ -198,8 +265,8 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
   },
   buttonContainer: {
-    paddingHorizontal: 24,
-    paddingBottom: 40,
+    paddingHorizontal: 20,
+    paddingBottom: 20,
     gap: 12,
   },
   continueButton: {

@@ -4,7 +4,7 @@ export interface BodyMap {
   entryId: string;
   timestamp: string;
   zones: Array<{
-    area: 'head' | 'neck' | 'shoulders' | 'chest' | 'stomach' | 'back' | 'arms' | 'legs';
+    area: 'head' | 'neck' | 'shoulders' | 'chest' | 'stomach' | 'back' | 'leftArm' | 'rightArm' | 'leftLeg' | 'rightLeg';
     sensation: 'activated' | 'heavy' | 'moving' | 'quiet';
   }>;
 }
@@ -36,7 +36,6 @@ export const getBodyMaps = async (): Promise<BodyMap[]> => {
     const data = await AsyncStorage.getItem(BODY_MAPS_KEY);
     return data ? JSON.parse(data) : [];
   } catch (error) {
-    console.error('Failed to get body maps:', error);
     return [];
   }
 };
@@ -109,7 +108,6 @@ export const getRecentBodyMaps = async (limit: number = 10): Promise<BodyMap[]> 
       .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
       .slice(0, limit);
   } catch (error) {
-    console.error('Failed to get recent body maps:', error);
     return [];
   }
 };

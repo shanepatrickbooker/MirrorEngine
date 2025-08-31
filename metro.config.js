@@ -1,4 +1,4 @@
-const { getDefaultConfig } = require('expo/metro-config');
+const { getDefaultConfig } = require('@react-native/metro-config');
 const { mergeConfig } = require('@react-native/metro-config');
 
 /**
@@ -22,20 +22,6 @@ const config = {
         inlineRequires: true,
       },
     }),
-  },
-  // Override deprecated watcher options to fix validation warnings
-  watcher: {
-    additionalExts: ['cjs', 'mjs'],
-    healthCheck: {
-      enabled: false,
-      filePrefix: '.metro-health-check',
-      interval: 30000,
-      timeout: 5000,
-    },
-    unstable_workerThreads: false,
-    watchman: {
-      deferStates: ['hg.update'],
-    },
   },
   // Remove deprecated watcher options that are causing validation warnings
   watchFolders: [],

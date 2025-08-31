@@ -72,7 +72,6 @@ export const getUserParts = async (): Promise<Part[]> => {
     const data = await AsyncStorage.getItem(PARTS_KEY);
     return data ? JSON.parse(data) : [];
   } catch (error) {
-    console.error('Failed to get user parts:', error);
     return [];
   }
 };
@@ -82,7 +81,7 @@ export const addCustomPart = async (part: Omit<Part, 'id' | 'createdAt' | 'isDef
     const existingParts = await getUserParts();
     
     if (existingParts.length >= MAX_PARTS) {
-      throw new Error('Maximum number of parts reached');
+      throw new Error('Maximum number reached');
     }
     
     const newPart: Part = {
@@ -144,7 +143,6 @@ export const getPartById = async (partId: string): Promise<Part | null> => {
     const parts = await getUserParts();
     return parts.find(p => p.id === partId) || null;
   } catch (error) {
-    console.error('Failed to get part by ID:', error);
     return null;
   }
 };

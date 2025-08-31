@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import * as Animatable from 'react-native-animatable';
 import { getUserParts, addCustomPart, Part } from '../utils/partsManager';
+import { generatePartInsight } from '../utils/unifiedInsights';
 
 interface PartSelectorProps {
   visible: boolean;
@@ -40,8 +41,7 @@ const PartSelector: React.FC<PartSelectorProps> = ({
       const userParts = await getUserParts();
       setParts(userParts);
     } catch (error) {
-      console.error('Failed to load parts:', error);
-    }
+      }
   };
 
   const handlePartSelect = (partId: string) => {
@@ -66,13 +66,13 @@ const PartSelector: React.FC<PartSelectorProps> = ({
         setNewPartName('');
         setNewPartEmoji('');
         setShowCreatePart(false);
-        Alert.alert('Part Created', `${newPart.emoji} ${newPart.name} has been added to your parts.`);
+        Alert.alert('Created', `${newPart.emoji} ${newPart.name} has been added.`);
       } else {
-        Alert.alert('Error', 'Failed to create part. You may have reached the maximum number of parts.');
+        Alert.alert('Error', 'Failed to create. You may have reached the maximum number.');
       }
     } catch (error) {
       console.error('Failed to create part:', error);
-      Alert.alert('Error', 'Failed to create part. Please try again.');
+      Alert.alert('Error', 'Failed to create. Please try again.');
     }
   };
 
@@ -147,10 +147,60 @@ const PartSelector: React.FC<PartSelectorProps> = ({
                     activeOpacity={0.7}
                   >
                     <Text style={styles.createPartEmoji}>➕</Text>
-                    <Text style={styles.createPartText}>New part</Text>
+                    <Text style={styles.createPartText}>New</Text>
                   </TouchableOpacity>
                 </Animatable.View>
               )}
+            </View>
+
+            {/* Parts Insights Section */}
+            <View style={styles.insightsSection}>
+              <Text style={styles.insightsTitle}>Understanding Your Inner World</Text>
+              <Text style={styles.insightsSubtitle}>
+                Each part serves a purpose in your emotional landscape
+              </Text>
+              
+              {parts.slice(0, 3).map((part) => {
+                const insight = generatePartInsight(part, []); // Empty array for now, could be enhanced with recent check-ins
+                return (
+                  <View key={`insight-${part.id}`} style={styles.partInsightCard}>
+                    <View style={styles.partInsightHeader}>
+                      <Text style={styles.partInsightEmoji}>{part.emoji}</Text>
+                      <View style={styles.partInsightInfo}>
+                        <Text style={styles.partInsightName}>{part.name}</Text>
+                        <Text style={styles.partInsightState}>{insight.currentState.description}</Text>
+                      </View>
+                      <View style={styles.partInsightScore}>
+                        <Text style={styles.partInsightScoreNumber}>{insight.currentState.score}/10</Text>
+                      </View>
+                    </View>
+                    
+                    <Text style={styles.partInsightInterpretation}>{insight.currentState.interpretation}</Text>
+                    
+                    <View style={styles.partInsightDetails}>
+                      <View style={styles.partInsightColumn}>
+                        <Text style={styles.partInsightLabel}>Needs:</Text>
+                        {insight.needs.map((need: string, index: number) => (
+                          <Text key={index} style={styles.partInsightItem}>• {need}</Text>
+                        ))}
+                      </View>
+                      <View style={styles.partInsightColumn}>
+                        <Text style={styles.partInsightLabel}>Strengths:</Text>
+                        {insight.strengths.map((strength: string, index: number) => (
+                          <Text key={index} style={styles.partInsightItem}>• {strength}</Text>
+                        ))}
+                      </View>
+                    </View>
+                    
+                    <View style={styles.partInsightGuidance}>
+                      <Text style={styles.partInsightGuidanceTitle}>Guidance:</Text>
+                      {insight.guidance.map((guide: string, index: number) => (
+                        <Text key={index} style={styles.partInsightGuidanceItem}>💡 {guide}</Text>
+                      ))}
+                    </View>
+                  </View>
+                );
+              })}
             </View>
           </ScrollView>
 
@@ -184,7 +234,7 @@ const PartSelector: React.FC<PartSelectorProps> = ({
               duration={400}
               style={styles.createModalContent}
             >
-              <Text style={styles.createModalTitle}>Create a New Part</Text>
+              <Text style={styles.createModalTitle}>Create New</Text>
               
               <View style={styles.inputContainer}>
                 <Text style={styles.inputLabel}>Emoji</Text>
@@ -429,6 +479,113 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#fff',
     fontWeight: '600',
+  },
+  // Parts Insights Styles
+  insightsSection: {
+    marginTop: 24,
+    paddingTop: 20,
+    borderTopWidth: 1,
+    borderTopColor: '#e0e0e0',
+  },
+  insightsTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  insightsSubtitle: {
+    fontSize: 14,
+    color: '#666',
+    textAlign: 'center',
+    marginBottom: 16,
+    fontStyle: 'italic',
+  },
+  partInsightCard: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  partInsightHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  partInsightEmoji: {
+    fontSize: 24,
+    marginRight: 12,
+  },
+  partInsightInfo: {
+    flex: 1,
+  },
+  partInsightName: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 2,
+  },
+  partInsightState: {
+    fontSize: 14,
+    color: '#666',
+    fontStyle: 'italic',
+  },
+  partInsightScore: {
+    alignItems: 'center',
+  },
+  partInsightScoreNumber: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#3399ff',
+  },
+  partInsightInterpretation: {
+    fontSize: 14,
+    color: '#555',
+    lineHeight: 20,
+    marginBottom: 12,
+  },
+  partInsightDetails: {
+    flexDirection: 'row',
+    marginBottom: 12,
+  },
+  partInsightColumn: {
+    flex: 1,
+  },
+  partInsightLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 4,
+  },
+  partInsightItem: {
+    fontSize: 12,
+    color: '#666',
+    marginBottom: 2,
+    lineHeight: 16,
+  },
+  partInsightGuidance: {
+    backgroundColor: '#f8f9fa',
+    borderRadius: 8,
+    padding: 12,
+  },
+  partInsightGuidanceTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 6,
+  },
+  partInsightGuidanceItem: {
+    fontSize: 12,
+    color: '#555',
+    marginBottom: 4,
+    lineHeight: 16,
   },
 });
 

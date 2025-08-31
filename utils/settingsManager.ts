@@ -96,6 +96,5 @@ export async function resetSettings(): Promise<void> {
   try {
     await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(DEFAULT_SETTINGS));
   } catch (error) {
-    console.error('Error resetting settings:', error);
-  }
+    }
 }

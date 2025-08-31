@@ -35,21 +35,10 @@ export function getMilestoneMessage(days: number): string | null {
   }
 }
 
-export function isConsecutiveDay(lastDate: Date, currentDate: Date): boolean {
-  const lastDateOnly = new Date(lastDate.getFullYear(), lastDate.getMonth(), lastDate.getDate());
-  const currentDateOnly = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate());
-  
-  const diffTime = currentDateOnly.getTime() - lastDateOnly.getTime();
-  const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-  
-  return diffDays === 1;
-}
+import { isConsecutiveDay, isSameDay } from './dateHelpers';
 
-export function isSameDay(date1: Date, date2: Date): boolean {
-  return date1.getFullYear() === date2.getFullYear() &&
-         date1.getMonth() === date2.getMonth() &&
-         date1.getDate() === date2.getDate();
-}
+// Re-export for backward compatibility
+export { isConsecutiveDay, isSameDay };
 
 export async function getStreakData(): Promise<StreakData> {
   try {

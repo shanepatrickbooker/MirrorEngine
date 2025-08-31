@@ -1,5 +1,5 @@
 import React from 'react';
-import { TouchableOpacity, Text, StyleSheet, Modal, View, Pressable } from 'react-native';
+import { TouchableOpacity, Text, StyleSheet, Modal, Pressable } from 'react-native';
 import * as Animatable from 'react-native-animatable';
 
 interface DiscoveryIconProps {

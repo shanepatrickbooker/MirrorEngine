@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Sentiment from 'sentiment';
+import { getDaysAgo, getStartOfWeek, getStartOfLastWeek } from './dateHelpers';
+import { calculatePatternRecognition as calculatePatternRecognitionFromAnalysis } from './patternAnalysis';
 
 const sentiment = new Sentiment();
 const CHECKINS_KEY = 'checkins';
@@ -86,8 +88,7 @@ export async function calculateGrowthMetrics(checkins: CheckinData[]): Promise<G
   );
 
   // Use recent 30 days for most metrics
-  const thirtyDaysAgo = new Date();
-  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+  const thirtyDaysAgo = getDaysAgo(30);
   const recentCheckins = sortedCheckins.filter(c => new Date(c.date) >= thirtyDaysAgo);
 
   // Calculate each dimension
@@ -125,8 +126,7 @@ async function saveGrowthHistory(metrics: GrowthMetrics) {
   });
   
   // Keep last 90 days of history
-  const ninetyDaysAgo = new Date();
-  ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
+  const ninetyDaysAgo = getDaysAgo(90);
   const filteredHistory = history.filter(h => new Date(h.date) >= ninetyDaysAgo);
   
   await AsyncStorage.setItem(GROWTH_HISTORY_KEY, JSON.stringify(filteredHistory));
@@ -223,35 +223,7 @@ function calculateVocabularyProgression(checkins: CheckinData[]): number {
 }
 
 function calculatePatternRecognition(checkins: CheckinData[]): number {
-  if (checkins.length === 0) return 0;
-
-  let patternAwareEntries = 0;
-  let totalWithText = 0;
-
-  checkins.forEach(checkin => {
-    const text = `${checkin.reflection || ''} ${checkin.thoughts || ''}`.toLowerCase();
-    if (text.length > 20) {
-      totalWithText++;
-      
-      // Check for various types of pattern recognition
-      const hasTriggerAwareness = growthKeywords.triggers.some(keyword => text.includes(keyword));
-      const hasPatternMention = growthKeywords.patterns.some(keyword => text.includes(keyword));
-      
-      // Advanced: Check for causal reasoning
-      const hasCausalReasoning = /\b(so|therefore|thus|hence|consequently)\b/.test(text);
-      
-      if (hasTriggerAwareness || hasPatternMention || hasCausalReasoning) {
-        patternAwareEntries++;
-      }
-    }
-  });
-
-  if (totalWithText === 0) return 0;
-
-  const recognitionRate = patternAwareEntries / totalWithText;
-  const recognitionScore = Math.round(recognitionRate * 100);
-  
-  return Math.max(0, Math.min(100, recognitionScore));
+  return calculatePatternRecognitionFromAnalysis(checkins);
 }
 
 function calculateReflectionDepth(checkins: CheckinData[]): number {
@@ -484,12 +456,10 @@ export async function getPracticeStats(): Promise<{
   const checkins = checkinsRaw ? JSON.parse(checkinsRaw) : [];
   
   const now = new Date();
-  const startOfWeek = new Date(now);
-  startOfWeek.setDate(now.getDate() - now.getDay());
+  const startOfWeek = getStartOfWeek();
   startOfWeek.setHours(0, 0, 0, 0);
   
-  const startOfLastWeek = new Date(startOfWeek);
-  startOfLastWeek.setDate(startOfLastWeek.getDate() - 7);
+  const startOfLastWeek = getStartOfLastWeek();
   
   let currentWeekCheckins = 0;
   let lastWeekCheckins = 0;

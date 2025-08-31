@@ -1,219 +1,177 @@
-import React from 'react';
-import { TouchableOpacity, Text, StyleSheet, Modal, View, Pressable, ScrollView } from 'react-native';
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  Modal,
+  ScrollView,
+  Dimensions,
+} from 'react-native';
 import * as Animatable from 'react-native-animatable';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 
-interface HelpContent {
-  title: string;
-  content: string;
-  tips?: string[];
-  related?: string[];
-}
+const { width, height } = Dimensions.get('window');
 
 interface HelpButtonProps {
-  helpContent: HelpContent | null;
-  isRestMode?: boolean;
+  content: string;
+  title?: string;
   size?: number;
   style?: any;
-  position?: 'top-right' | 'inline';
+  isRestMode?: boolean;
 }
 
 export default function HelpButton({ 
-  helpContent, 
-  isRestMode = false, 
+  content, 
+  title = 'Help', 
   size = 24, 
   style,
-  position = 'top-right'
+  isRestMode = false 
 }: HelpButtonProps) {
-  const [showHelp, setShowHelp] = React.useState(false);
+  const [showHelp, setShowHelp] = useState(false);
 
-  // Early return if no help content
-  if (!helpContent) {
-    return null;
-  }
+  const themeColors = isRestMode ? {
+    background: '#1a1621',
+    card: '#2a2331',
+    text: '#d4c5e8',
+    accent: '#9b88a5',
+    border: '#4a4557'
+  } : {
+    background: '#fff',
+    card: '#f8f9fa',
+    text: '#333',
+    accent: '#3399ff',
+    border: '#e0e0e0'
+  };
 
   const handlePress = () => {
     setShowHelp(true);
   };
 
-  const themeColors = isRestMode ? {
-    icon: '#9b88a5',
-    background: '#1a1621',
-    text: '#d4c5e8',
-    modalBackground: '#2a2331',
-    border: '#4a4557'
-  } : {
-    icon: '#3399ff',
-    background: '#fff',
-    text: '#333',
-    modalBackground: '#fff',
-    border: '#e0e0e0'
+  const handleClose = () => {
+    setShowHelp(false);
   };
 
   return (
     <>
-      <TouchableOpacity 
+      <TouchableOpacity
         style={[
-          styles.icon, 
+          styles.helpButton,
           { 
-            width: size, 
+            width: size,
             height: size,
-            opacity: 0.6
-          }, 
+            backgroundColor: themeColors.accent,
+          },
           style
-        ]} 
+        ]}
         onPress={handlePress}
-        accessibilityLabel="Help available. Double tap for guidance."
-        accessibilityRole="button"
+        accessibilityLabel="Help"
+        accessibilityHint="Tap to get help with this feature"
       >
-        <Text style={[
-          styles.iconText, 
-          { 
-            fontSize: size * 0.8,
-            color: themeColors.icon
-          }
-        ]}>
-          ?
-        </Text>
+        <Ionicons 
+          name="help-circle-outline" 
+          size={size * 0.6} 
+          color={isRestMode ? '#1a1621' : '#fff'} 
+        />
       </TouchableOpacity>
 
       <Modal
         visible={showHelp}
-        transparent={true}
+        transparent
         animationType="fade"
-        onRequestClose={() => setShowHelp(false)}
+        onRequestClose={handleClose}
       >
-        <Pressable 
-          style={styles.overlay} 
-          onPress={() => setShowHelp(false)}
-        >
+        <View style={[styles.modalOverlay, { backgroundColor: 'rgba(0,0,0,0.5)' }]}>
           <Animatable.View 
-            animation="zoomIn" 
+            animation="slideInUp" 
             duration={300}
             style={[
-              styles.helpContainer,
-              {
-                backgroundColor: themeColors.modalBackground,
+              styles.helpModal,
+              { 
+                backgroundColor: themeColors.card,
                 borderColor: themeColors.border
               }
             ]}
           >
+            {/* Header */}
             <View style={styles.helpHeader}>
-              <Text style={[
-                styles.helpTitle,
-                { color: themeColors.text }
-              ]}>
-                {helpContent.title}
+              <Text style={[styles.helpTitle, { color: themeColors.text }]}>
+                {title}
               </Text>
-              <TouchableOpacity 
-                onPress={() => setShowHelp(false)}
-                style={styles.closeButton}
-              >
+              <TouchableOpacity onPress={handleClose} style={styles.closeButton}>
                 <Ionicons 
                   name="close" 
-                  size={20} 
+                  size={24} 
                   color={themeColors.text} 
                 />
               </TouchableOpacity>
             </View>
 
-            <ScrollView style={styles.helpContent} showsVerticalScrollIndicator={false}>
-              <Text style={[
-                styles.helpText,
-                { color: themeColors.text }
-              ]}>
-                {helpContent.content}
+            {/* Content */}
+            <ScrollView 
+              style={styles.helpContent}
+              showsVerticalScrollIndicator={false}
+            >
+              <Text style={[styles.helpText, { color: themeColors.text }]}>
+                {content}
               </Text>
-
-              {helpContent.tips && helpContent.tips.length > 0 && (
-                <View style={styles.tipsContainer}>
-                  <Text style={[
-                    styles.tipsTitle,
-                    { color: themeColors.text }
-                  ]}>
-                    💡 Tips:
-                  </Text>
-                  {helpContent.tips.map((tip, index) => (
-                    <View key={index} style={styles.tipRow}>
-                      <Text style={[
-                        styles.tipBullet,
-                        { color: themeColors.icon }
-                      ]}>
-                        •
-                      </Text>
-                      <Text style={[
-                        styles.tipText,
-                        { color: themeColors.text }
-                      ]}>
-                        {tip}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              )}
-
-              {helpContent.related && helpContent.related.length > 0 && (
-                <View style={styles.relatedContainer}>
-                  <Text style={[
-                    styles.relatedTitle,
-                    { color: themeColors.text }
-                  ]}>
-                    Related:
-                  </Text>
-                  {helpContent.related.map((item, index) => (
-                    <Text key={index} style={[
-                      styles.relatedText,
-                      { color: themeColors.icon }
-                    ]}>
-                      {item}
-                    </Text>
-                  ))}
-                </View>
-              )}
             </ScrollView>
 
-            <TouchableOpacity 
-              style={[
-                styles.gotItButton,
-                { backgroundColor: themeColors.icon }
-              ]}
-              onPress={() => setShowHelp(false)}
-            >
-              <Text style={styles.gotItText}>Got it</Text>
-            </TouchableOpacity>
+            {/* Footer */}
+            <View style={styles.helpFooter}>
+              <TouchableOpacity 
+                style={[
+                  styles.closeHelpButton,
+                  { backgroundColor: themeColors.accent }
+                ]}
+                onPress={handleClose}
+              >
+                <Text style={[
+                  styles.closeHelpButtonText,
+                  { color: isRestMode ? '#1a1621' : '#fff' }
+                ]}>
+                  Got it
+                </Text>
+              </TouchableOpacity>
+            </View>
           </Animatable.View>
-        </Pressable>
+        </View>
       </Modal>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  icon: {
+  helpButton: {
+    borderRadius: 50,
     justifyContent: 'center',
     alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
-  iconText: {
-    textAlign: 'center',
-    fontWeight: '600',
-  },
-  overlay: {
+  modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
   },
-  helpContainer: {
-    backgroundColor: '#fff',
+  helpModal: {
+    width: width * 0.9,
+    maxHeight: height * 0.8,
     borderRadius: 16,
-    padding: 0,
-    maxWidth: 350,
-    width: '90%',
-    maxHeight: '80%',
+    borderWidth: 1,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+    shadowOpacity: 0.25,
     shadowRadius: 8,
     elevation: 8,
   },
@@ -222,72 +180,36 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: 20,
-    paddingBottom: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: '#e0e0e0',
   },
   helpTitle: {
     fontSize: 18,
     fontWeight: '600',
-    flex: 1,
   },
   closeButton: {
     padding: 4,
   },
   helpContent: {
+    flex: 1,
     padding: 20,
-    paddingTop: 16,
   },
   helpText: {
     fontSize: 16,
     lineHeight: 24,
-    marginBottom: 16,
   },
-  tipsContainer: {
-    marginBottom: 16,
+  helpFooter: {
+    padding: 20,
+    borderTopWidth: 1,
+    borderTopColor: '#e0e0e0',
   },
-  tipsTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    marginBottom: 8,
-  },
-  tipRow: {
-    flexDirection: 'row',
-    marginBottom: 6,
-    alignItems: 'flex-start',
-  },
-  tipBullet: {
-    fontSize: 16,
-    marginRight: 8,
-    marginTop: 2,
-  },
-  tipText: {
-    fontSize: 15,
-    lineHeight: 22,
-    flex: 1,
-  },
-  relatedContainer: {
-    marginTop: 8,
-  },
-  relatedTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 4,
-  },
-  relatedText: {
-    fontSize: 14,
-    fontStyle: 'italic',
-    marginBottom: 2,
-  },
-  gotItButton: {
-    margin: 20,
-    marginTop: 0,
-    paddingVertical: 12,
+  closeHelpButton: {
     borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 24,
     alignItems: 'center',
   },
-  gotItText: {
-    color: '#fff',
+  closeHelpButtonText: {
     fontSize: 16,
     fontWeight: '600',
   },

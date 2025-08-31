@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
 import { 
   View, Text, TouchableOpacity, StyleSheet, 
-  Alert 
+  Alert, SafeAreaView, ScrollView 
 } from 'react-native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 
 interface PermissionsScreenProps {
+  onBack: () => void;
   onContinue: (skippedPermissions: string[]) => void;
   onSkip: () => void;
 }
 
-export default function PermissionsScreen({ onContinue, onSkip }: PermissionsScreenProps) {
+export default function PermissionsScreen({ onBack, onContinue, onSkip }: PermissionsScreenProps) {
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [microphoneEnabled, setMicrophoneEnabled] = useState(false);
 
@@ -31,7 +33,7 @@ export default function PermissionsScreen({ onContinue, onSkip }: PermissionsScr
   const handleMicrophone = () => {
     Alert.alert(
       'Voice Reflections',
-      'Sometimes speaking is easier than typing. Voice notes stay private on your device.',
+      'Sometimes speaking is easier than typing. Voice notes stay private on your device and can be transcribed to text.',
       [
         { text: 'Not Now', style: 'cancel' },
         { 
@@ -50,131 +52,164 @@ export default function PermissionsScreen({ onContinue, onSkip }: PermissionsScr
   };
 
   return (
-    <View style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.title}>
-          Optional Features
-        </Text>
-        <Text style={styles.subtitle}>
-          These help enhance your experience, but aren't required
-        </Text>
-      </View>
-
-      {/* Permissions */}
-      <View style={styles.permissionsContainer}>
-        {/* Notifications */}
-        <View style={styles.permissionCard}>
-          <View style={styles.permissionHeader}>
-            <Text style={styles.permissionIcon}>🔔</Text>
-            <View style={styles.permissionText}>
-              <Text style={styles.permissionTitle}>Gentle Reminders</Text>
-              <Text style={styles.permissionDescription}>
-                We can remind you to check in, but only if you want.
-              </Text>
-            </View>
-          </View>
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.container}>
+        {/* Header with back button */}
+        <View style={styles.header}>
           <TouchableOpacity 
-            style={[
-              styles.permissionButton,
-              notificationsEnabled && styles.permissionButtonEnabled
-            ]}
-            onPress={handleNotifications}
-            disabled={notificationsEnabled}
+            style={styles.backButton}
+            onPress={onBack}
+            activeOpacity={0.7}
           >
-            <Text style={[
-              styles.permissionButtonText,
-              notificationsEnabled && styles.permissionButtonTextEnabled
-            ]}>
-              {notificationsEnabled ? 'Enabled' : 'Enable Reminders'}
-            </Text>
+            <Ionicons name="arrow-back" size={24} color="#333" />
           </TouchableOpacity>
+          <View style={styles.headerContent}>
+            <Text style={styles.headerTitle}>Optional Features</Text>
+            <Text style={styles.headerSubtitle}>
+              These help enhance your experience, but aren't required
+            </Text>
+          </View>
+          <View style={styles.headerSpacer} />
         </View>
 
-        {/* Microphone */}
-        <View style={styles.permissionCard}>
-          <View style={styles.permissionHeader}>
-            <Text style={styles.permissionIcon}>🎤</Text>
-            <View style={styles.permissionText}>
-              <Text style={styles.permissionTitle}>Voice Reflections</Text>
-              <Text style={styles.permissionDescription}>
-                Sometimes speaking is easier than typing. Voice notes stay private on your device.
-              </Text>
+        <ScrollView 
+          style={styles.scrollView}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Permissions */}
+          <View style={styles.permissionsContainer}>
+            {/* Notifications */}
+            <View style={styles.permissionCard}>
+              <View style={styles.permissionHeader}>
+                <Text style={styles.permissionIcon}>🔔</Text>
+                <View style={styles.permissionText}>
+                  <Text style={styles.permissionTitle}>Gentle Reminders</Text>
+                  <Text style={styles.permissionDescription}>
+                    We can remind you to check in, but only if you want.
+                  </Text>
+                </View>
+              </View>
+              <TouchableOpacity 
+                style={[
+                  styles.permissionButton,
+                  notificationsEnabled && styles.permissionButtonEnabled
+                ]}
+                onPress={handleNotifications}
+                disabled={notificationsEnabled}
+              >
+                <Text style={[
+                  styles.permissionButtonText,
+                  notificationsEnabled && styles.permissionButtonTextEnabled
+                ]}>
+                  {notificationsEnabled ? 'Enabled' : 'Enable Reminders'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Microphone */}
+            <View style={styles.permissionCard}>
+              <View style={styles.permissionHeader}>
+                <Text style={styles.permissionIcon}>🎤</Text>
+                <View style={styles.permissionText}>
+                  <Text style={styles.permissionTitle}>Voice Reflections</Text>
+                  <Text style={styles.permissionDescription}>
+                    Sometimes speaking is easier than typing. Voice notes stay private on your device.
+                  </Text>
+                </View>
+              </View>
+              <TouchableOpacity 
+                style={[
+                  styles.permissionButton,
+                  microphoneEnabled && styles.permissionButtonEnabled
+                ]}
+                onPress={handleMicrophone}
+                disabled={microphoneEnabled}
+              >
+                <Text style={[
+                  styles.permissionButtonText,
+                  microphoneEnabled && styles.permissionButtonTextEnabled
+                ]}>
+                  {microphoneEnabled ? 'Enabled' : 'Enable Voice'}
+                </Text>
+              </TouchableOpacity>
             </View>
           </View>
+        </ScrollView>
+
+        {/* Buttons */}
+        <View style={styles.buttonContainer}>
           <TouchableOpacity 
-            style={[
-              styles.permissionButton,
-              microphoneEnabled && styles.permissionButtonEnabled
-            ]}
-            onPress={handleMicrophone}
-            disabled={microphoneEnabled}
+            style={styles.continueButton}
+            onPress={handleContinue}
+            activeOpacity={0.8}
           >
-            <Text style={[
-              styles.permissionButtonText,
-              microphoneEnabled && styles.permissionButtonTextEnabled
-            ]}>
-              {microphoneEnabled ? 'Enabled' : 'Enable Voice'}
-            </Text>
+            <Text style={styles.continueButtonText}>Continue</Text>
+            <Ionicons name="arrow-forward" size={20} color="#fff" />
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={styles.skipButton}
+            onPress={onSkip}
+            activeOpacity={0.6}
+          >
+            <Text style={styles.skipButtonText}>Skip All</Text>
           </TouchableOpacity>
         </View>
       </View>
-
-      {/* Bottom text */}
-      <View style={styles.bottomText}>
-        <Text style={styles.bottomTextContent}>
-          You can change these anytime in Settings.
-        </Text>
-      </View>
-
-      {/* Buttons */}
-      <View style={styles.buttonContainer}>
-        <TouchableOpacity 
-          style={styles.continueButton}
-          onPress={handleContinue}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.continueButtonText}>Continue</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity 
-          style={styles.skipButton}
-          onPress={onSkip}
-          activeOpacity={0.6}
-        >
-          <Text style={styles.skipButtonText}>Skip All</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#fff',
+  },
   container: {
     flex: 1,
     backgroundColor: '#fff',
-    paddingHorizontal: 24,
   },
   header: {
-    alignItems: 'center',
-    marginTop: 60,
-    marginBottom: 40,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 20,
+    backgroundColor: '#f8f9fa',
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
   },
-  title: {
-    fontSize: 24,
+  backButton: {
+    padding: 10,
+    marginRight: 10,
+  },
+  headerContent: {
+    flex: 1,
+  },
+  headerTitle: {
+    fontSize: 20,
     fontWeight: '600',
     color: '#333',
-    textAlign: 'center',
-    marginBottom: 8,
+    marginBottom: 4,
   },
-  subtitle: {
-    fontSize: 16,
+  headerSubtitle: {
+    fontSize: 14,
     color: '#666',
-    textAlign: 'center',
-    lineHeight: 22,
+    lineHeight: 20,
+  },
+  headerSpacer: {
+    width: 44,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 20,
   },
   permissionsContainer: {
-    flex: 1,
     gap: 20,
   },
   permissionCard: {
@@ -191,7 +226,7 @@ const styles = StyleSheet.create({
   permissionIcon: {
     fontSize: 24,
     marginRight: 16,
-    marginTop: 2,
+    marginTop: 4,
   },
   permissionText: {
     flex: 1,
@@ -208,37 +243,26 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   permissionButton: {
-    backgroundColor: '#fff',
+    backgroundColor: '#e9ecef',
     borderRadius: 8,
     paddingVertical: 12,
     paddingHorizontal: 16,
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#3399ff',
   },
   permissionButtonEnabled: {
-    backgroundColor: '#e8f5e9',
-    borderColor: '#4caf50',
+    backgroundColor: '#4CAF50',
   },
   permissionButtonText: {
-    color: '#3399ff',
     fontSize: 16,
     fontWeight: '500',
+    color: '#666',
   },
   permissionButtonTextEnabled: {
-    color: '#4caf50',
-  },
-  bottomText: {
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  bottomTextContent: {
-    fontSize: 14,
-    color: '#666',
-    fontStyle: 'italic',
+    color: '#fff',
   },
   buttonContainer: {
-    paddingBottom: 40,
+    paddingHorizontal: 20,
+    paddingBottom: 20,
     gap: 12,
   },
   continueButton: {
@@ -246,6 +270,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 16,
     alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     shadowColor: '#3399ff',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,

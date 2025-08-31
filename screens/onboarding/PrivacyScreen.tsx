@@ -1,21 +1,25 @@
 import React, { useEffect, useRef } from 'react';
 import { 
   View, Text, TouchableOpacity, StyleSheet, 
-  Animated 
+  Animated, SafeAreaView, ScrollView 
 } from 'react-native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 
 interface PrivacyScreenProps {
+  onBack: () => void;
   onContinue: () => void;
 }
 
 const privacyPoints = [
   'Everything stays on your device',
   'No account required to start',
+  'Voice recordings stay private',
+  'Body maps and parts work are yours alone',
   'Export your data anytime',
   'Delete everything instantly'
 ];
 
-export default function PrivacyScreen({ onContinue }: PrivacyScreenProps) {
+export default function PrivacyScreen({ onBack, onContinue }: PrivacyScreenProps) {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.8)).current;
 
@@ -36,133 +40,162 @@ export default function PrivacyScreen({ onContinue }: PrivacyScreenProps) {
   }, []);
 
   return (
-    <View style={styles.container}>
-      <Animated.View 
-        style={[
-          styles.content,
-          {
-            opacity: fadeAnim,
-            transform: [{ scale: scaleAnim }]
-          }
-        ]}
-      >
-        {/* Lock icon */}
-        <View style={styles.iconContainer}>
-          <Text style={styles.lockIcon}>🔒</Text>
-        </View>
-
-        {/* Header */}
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.container}>
+        {/* Header with back button */}
         <View style={styles.header}>
-          <Text style={styles.title}>
-            Complete Privacy
-          </Text>
+          <TouchableOpacity 
+            style={styles.backButton}
+            onPress={onBack}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="arrow-back" size={24} color="#333" />
+          </TouchableOpacity>
+          <View style={styles.headerContent}>
+            <Text style={styles.headerTitle}>Complete Privacy</Text>
+          </View>
+          <View style={styles.headerSpacer} />
         </View>
 
-        {/* Privacy points */}
-        <View style={styles.pointsContainer}>
-          {privacyPoints.map((point, index) => (
-            <Animated.View
-              key={index}
-              style={[
-                styles.pointRow,
-                {
-                  opacity: fadeAnim,
-                  transform: [{ translateX: fadeAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [20, 0]
-                  })}]
-                }
-              ]}
-            >
-              <Text style={styles.checkmark}>✓</Text>
-              <Text style={styles.pointText}>{point}</Text>
-            </Animated.View>
-          ))}
-        </View>
-
-        {/* Bottom text */}
-        <View style={styles.bottomText}>
-          <Text style={styles.bottomTextContent}>
-            You're in complete control.
-          </Text>
-        </View>
-      </Animated.View>
-
-      {/* Button */}
-      <Animated.View 
-        style={[
-          styles.buttonContainer,
-          {
-            opacity: fadeAnim,
-            transform: [{ translateY: fadeAnim.interpolate({
-              inputRange: [0, 1],
-              outputRange: [20, 0]
-            })}]
-          }
-        ]}
-      >
-        <TouchableOpacity 
-          style={styles.continueButton}
-          onPress={onContinue}
-          activeOpacity={0.8}
+        <ScrollView 
+          style={styles.scrollView}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
         >
-          <Text style={styles.continueButtonText}>Continue</Text>
-        </TouchableOpacity>
-      </Animated.View>
-    </View>
+          <Animated.View 
+            style={[
+              styles.content,
+              {
+                opacity: fadeAnim,
+                transform: [{ scale: scaleAnim }]
+              }
+            ]}
+          >
+            {/* Lock icon */}
+            <View style={styles.iconContainer}>
+              <Text style={styles.lockIcon}>🔒</Text>
+            </View>
+
+            {/* Privacy points */}
+            <View style={styles.pointsContainer}>
+              {privacyPoints.map((point, index) => (
+                <Animated.View
+                  key={index}
+                  style={[
+                    styles.pointRow,
+                    {
+                      opacity: fadeAnim,
+                      transform: [{ translateX: fadeAnim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [20, 0]
+                      })}]
+                    }
+                  ]}
+                >
+                  <Text style={styles.checkmark}>✓</Text>
+                  <Text style={styles.pointText}>{point}</Text>
+                </Animated.View>
+              ))}
+            </View>
+
+            {/* Bottom text */}
+            <View style={styles.bottomText}>
+              <Text style={styles.bottomTextContent}>
+                You're in complete control.
+              </Text>
+            </View>
+          </Animated.View>
+        </ScrollView>
+
+        {/* Continue button */}
+        <View style={styles.buttonContainer}>
+          <TouchableOpacity 
+            style={styles.continueButton}
+            onPress={onContinue}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.continueButtonText}>Continue</Text>
+            <Ionicons name="arrow-forward" size={20} color="#fff" />
+          </TouchableOpacity>
+        </View>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#fff',
+  },
   container: {
     flex: 1,
     backgroundColor: '#fff',
-    paddingHorizontal: 24,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 20,
+    backgroundColor: '#f8f9fa',
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+  backButton: {
+    padding: 10,
+  },
+  headerContent: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#333',
+  },
+  headerSpacer: {
+    width: 44,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 20,
   },
   content: {
     flex: 1,
-    justifyContent: 'center',
     alignItems: 'center',
   },
   iconContainer: {
-    marginBottom: 24,
+    marginBottom: 40,
   },
   lockIcon: {
     fontSize: 60,
   },
-  header: {
-    alignItems: 'center',
-    marginBottom: 40,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '600',
-    color: '#333',
-    textAlign: 'center',
-  },
   pointsContainer: {
     width: '100%',
-    maxWidth: 300,
     marginBottom: 40,
   },
   pointRow: {
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 16,
+    paddingHorizontal: 20,
   },
   checkmark: {
     fontSize: 18,
-    color: '#4caf50',
-    fontWeight: 'bold',
+    color: '#4CAF50',
     marginRight: 12,
-    width: 20,
-    textAlign: 'center',
+    fontWeight: 'bold',
   },
   pointText: {
     fontSize: 16,
     color: '#333',
     flex: 1,
-    lineHeight: 22,
+    lineHeight: 24,
   },
   bottomText: {
     alignItems: 'center',
@@ -171,16 +204,20 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: '#3399ff',
     fontWeight: '500',
-    textAlign: 'center',
+    fontStyle: 'italic',
   },
   buttonContainer: {
-    paddingBottom: 40,
+    paddingHorizontal: 20,
+    paddingBottom: 20,
   },
   continueButton: {
     backgroundColor: '#3399ff',
     borderRadius: 12,
     paddingVertical: 16,
+    paddingHorizontal: 32,
     alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     shadowColor: '#3399ff',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,

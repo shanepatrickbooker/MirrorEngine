@@ -50,12 +50,10 @@ export default function VoicePlayback({
   const handlePlayPress = async () => {
     try {
       if (isPlaying) {
-        console.log('Stopping playback...');
         await audioRecorder.stopPlaying();
         setIsPlaying(false);
         setCurrentTime(0);
       } else {
-        console.log('Starting playback...');
         setIsPlaying(true);
         setCurrentTime(0);
         

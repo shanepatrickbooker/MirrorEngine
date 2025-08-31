@@ -121,8 +121,7 @@ export async function markQuarterlyPromptShown(): Promise<void> {
   try {
     await AsyncStorage.setItem(LAST_REVIEW_PROMPT_KEY, new Date().toISOString());
   } catch (error) {
-    console.error('Error marking quarterly prompt shown:', error);
-  }
+    }
 }
 
 export async function getQuarterlyReviews(): Promise<any[]> {

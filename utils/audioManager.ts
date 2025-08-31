@@ -46,14 +46,12 @@ class AudioRecorderClass {
   private currentSound: any = null;
 
   constructor() {
-    console.log('AudioRecorderClass initialized');
     // Enable playback in silence mode
     Sound.setCategory('Playback');
   }
 
   async startRecording(onDurationUpdate?: (duration: number) => void): Promise<string> {
     try {
-      console.log('Starting recording...');
       this.onDurationUpdate = onDurationUpdate;
       this.startTime = Date.now();
       
@@ -61,8 +59,6 @@ class AudioRecorderClass {
       const timestamp = Date.now();
       const fileName = `recording_${timestamp}.aac`;
       this.recordingPath = `${AudioUtils.DocumentDirectoryPath}/${fileName}`;
-      
-      console.log('Recording path:', this.recordingPath);
       
       // Configure recording options
       const audioOptions = {
@@ -76,14 +72,11 @@ class AudioRecorderClass {
         AudioSource: Platform.OS === 'android' ? 1 : 0 // MIC for Android
       };
 
-      console.log('Audio options:', audioOptions);
-      
       // Prepare recording
       AudioRecorder.prepareRecordingAtPath(this.recordingPath, audioOptions);
       
       // Set up event listeners
       AudioRecorder.onProgress = (data: any) => {
-        console.log('Recording progress:', data);
         if (this.onDurationUpdate) {
           const duration = Math.floor((Date.now() - this.startTime) / 1000);
           this.onDurationUpdate(duration);
@@ -91,7 +84,6 @@ class AudioRecorderClass {
       };
 
       AudioRecorder.onFinished = (data: any) => {
-        console.log('Recording finished:', data);
         this.isRecording = false;
         if (this.recordingTimer) {
           clearInterval(this.recordingTimer);
@@ -114,8 +106,6 @@ class AudioRecorderClass {
         }
       }, 1000);
       
-      console.log('Recording started successfully:', this.recordingPath);
-      
       return this.recordingPath;
     } catch (error) {
       console.error('Failed to start recording:', error);
@@ -125,8 +115,6 @@ class AudioRecorderClass {
 
   async stopRecording(): Promise<{ path: string; duration: number } | null> {
     try {
-      console.log('Stopping recording...');
-      
       // Clear timer
       if (this.recordingTimer) {
         clearInterval(this.recordingTimer);
@@ -134,7 +122,6 @@ class AudioRecorderClass {
       }
       
       if (!this.isRecording) {
-        console.log('Not currently recording');
         return null;
       }
       
@@ -148,8 +135,6 @@ class AudioRecorderClass {
       this.startTime = 0;
       this.onDurationUpdate = undefined;
       
-      console.log('Recording stopped successfully. Duration:', duration, 'Path:', this.recordingPath);
-      
       return {
         path: this.recordingPath || '',
         duration,
@@ -162,8 +147,6 @@ class AudioRecorderClass {
 
   async playRecording(path: string): Promise<void> {
     try {
-      console.log('Playing recording:', path);
-      
       // Stop any currently playing sound
       await this.stopPlaying();
       
@@ -173,14 +156,10 @@ class AudioRecorderClass {
         audioPath = path.replace('file://', '');
       }
       
-      console.log('Using audio path:', audioPath);
-      
       // Create new sound instance (version 0.11.2 API)
       this.currentSound = new Sound(audioPath, '', (error: any) => {
         if (error) {
           console.error('Failed to load sound:', error);
-          console.error('Error details:', error.message || error);
-          
           // Provide more specific error messages based on error code
           if (error.code === 'ENSOSSTATUSERRORDOMAIN2003334207') {
             throw new Error('Audio file format not supported or file corrupted');
@@ -191,14 +170,12 @@ class AudioRecorderClass {
           }
         }
         
-        console.log('Sound loaded successfully, duration:', this.currentSound.getDuration());
-        
         // Play the sound
         this.currentSound.play((success: boolean) => {
           if (success) {
-            console.log('Sound played successfully');
+            console.log('Audio played successfully');
           } else {
-            console.error('Sound playback failed');
+            console.error('Failed to play audio');
           }
           // Clean up
           this.currentSound.release();
@@ -214,11 +191,9 @@ class AudioRecorderClass {
 
   async stopPlaying(): Promise<void> {
     try {
-      console.log('Stopping playback...');
-      
       if (this.currentSound) {
         this.currentSound.stop(() => {
-          console.log('Playback stopped');
+          console.log('Audio stopped successfully');
         });
         this.currentSound.release();
         this.currentSound = null;
@@ -234,10 +209,9 @@ class AudioRecorderClass {
 
   async deleteRecording(path: string): Promise<void> {
     try {
-      console.log('Deleting recording:', path);
       // Note: react-native-audio doesn't have a delete method
       // The file will be cleaned up by the OS or manually
-      console.log('Recording file should be deleted manually:', path);
+      console.log('Audio recording marked for cleanup:', path);
     } catch (error) {
       console.error('Failed to delete recording:', error);
     }
@@ -245,7 +219,6 @@ class AudioRecorderClass {
 
   // Clean up event listeners
   cleanup() {
-    console.log('Cleaning up audio recorder...');
     AudioRecorder.removeListeners();
     if (this.recordingTimer) {
       clearInterval(this.recordingTimer);
@@ -269,7 +242,6 @@ export async function saveAudioRecording(recording: VoiceRecording): Promise<voi
     
     await AsyncStorage.setItem(AUDIO_STORAGE_KEY, JSON.stringify(existing));
   } catch (error) {
-    console.error('Failed to save audio recording:', error);
     throw new Error('Failed to save audio recording');
   }
 }
@@ -315,12 +287,9 @@ export async function transcribeAudio(path: string): Promise<string> {
     // Note: This is a placeholder for actual transcription
     // In a real app, you would integrate with a speech-to-text service
     // like Google Speech-to-Text, AWS Transcribe, or similar
-    console.log('Transcribing audio:', path);
-    
     // For now, return a placeholder
     return 'Audio transcription would appear here. This feature requires integration with a speech-to-text service.';
   } catch (error) {
-    console.error('Failed to transcribe audio:', error);
     throw new Error('Failed to transcribe audio');
   }
 }
@@ -349,9 +318,6 @@ export async function cleanupInvalidAudioFiles(): Promise<void> {
     // Get all check-ins
     const checkinsRaw = await AsyncStorage.getItem('checkins');
     if (!checkinsRaw) {
-      if (isDevelopment) {
-        console.log('No check-ins found for audio cleanup');
-      }
       return;
     }
     
@@ -369,7 +335,7 @@ export async function cleanupInvalidAudioFiles(): Promise<void> {
         // Remove files that don't have a valid extension or path structure
         if (!path.includes('.aac') && !path.includes('.m4a') && !path.includes('.mp3')) {
           if (isDevelopment) {
-            console.log('Removing invalid audio file reference (no valid extension):', path);
+            console.log('Removing invalid audio file (no valid extension):', path);
           }
           checkin.voiceId = null;
           checkin.voiceDuration = null;
@@ -381,7 +347,7 @@ export async function cleanupInvalidAudioFiles(): Promise<void> {
         // Remove files that don't have a proper path structure
         if (!path.includes('/Documents/') && !path.includes('/Library/')) {
           if (isDevelopment) {
-            console.log('Removing invalid audio file reference (invalid path):', path);
+            console.log('Removing invalid audio file (no proper path):', path);
           }
           checkin.voiceId = null;
           checkin.voiceDuration = null;
@@ -396,12 +362,9 @@ export async function cleanupInvalidAudioFiles(): Promise<void> {
     if (hasChanges) {
       await AsyncStorage.setItem('checkins', JSON.stringify(checkins));
       if (isDevelopment) {
-        console.log(`Cleaned up ${invalidCount} invalid audio file references`);
-      }
-    } else if (isDevelopment) {
-      // Only log "no invalid files" once per session, not repeatedly
-      console.log('Audio cleanup: No invalid files found');
+        }
     }
+    // Removed the "no invalid files" log to prevent spam
   } catch (error) {
     console.error('Error cleaning up invalid audio files:', error);
   }

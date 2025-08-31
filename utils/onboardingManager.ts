@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { detectRepeatedPatterns as detectRepeatedPatternsFromAnalysis } from './patternAnalysis';
 
 const ONBOARDING_KEY = 'onboardingState';
 const CHECKINS_KEY = 'checkins';
@@ -217,42 +218,7 @@ function extractMainTopic(checkin: any): string {
 }
 
 function detectRepeatedPatterns(checkins: any[]): { type: string; value: string; count: number }[] {
-  const patterns: { type: string; value: string; count: number }[] = [];
-  
-  // Check repeated emotions
-  const emotionCounts: { [key: string]: number } = {};
-  checkins.forEach(c => {
-    if (c.mood) {
-      emotionCounts[c.mood] = (emotionCounts[c.mood] || 0) + 1;
-    }
-  });
-  
-  Object.entries(emotionCounts).forEach(([emotion, count]) => {
-    if (count >= 2) {
-      patterns.push({ type: 'emotion', value: emotion, count });
-    }
-  });
-  
-  // Check repeated keywords
-  const keywordCounts: { [key: string]: number } = {};
-  const keywords = ['work', 'stress', 'relationship', 'family', 'health', 'sleep', 'anxious', 'tired'];
-  
-  checkins.forEach(c => {
-    const text = `${c.reflection || ''} ${c.thoughts || ''}`.toLowerCase();
-    keywords.forEach(keyword => {
-      if (text.includes(keyword)) {
-        keywordCounts[keyword] = (keywordCounts[keyword] || 0) + 1;
-      }
-    });
-  });
-  
-  Object.entries(keywordCounts).forEach(([keyword, count]) => {
-    if (count >= 2) {
-      patterns.push({ type: 'theme', value: keyword, count });
-    }
-  });
-  
-  return patterns.sort((a, b) => b.count - a.count);
+  return detectRepeatedPatternsFromAnalysis(checkins);
 }
 
 function detectToneDrop(latest: any, previous: any[]): boolean {
@@ -288,7 +254,11 @@ export function getOnboardingMessage(day: number, step: string): string {
     'day3_tone_drop': "We noticed this entry felt a little quieter than usual. That's completely okay. Sometimes reflection deepens through pauses — and we'll support you wherever you are in the process.",
     'day3_normal': "Each entry helps us better understand how to support your emotional clarity over time.",
     'day4_growth_intro': "This view reflects what's been emerging from your recent entries — the themes you're exploring, the feelings you're learning to name, the progress you may not have noticed yet.",
-    'day5_after': "Sometimes deeper insights come when we notice what returns again and again. You're building emotional clarity."
+    'day5_after': "Sometimes deeper insights come when we notice what returns again and again. You're building emotional clarity.",
+    'features': "As you continue, you'll discover powerful tools like Time River, Energy Topology, and Internal Family Systems.",
+    'memory_vault': "Save insights that resonate with you in your Memory Vault. They often resurface at exactly the right time.",
+    'body_mapping': "Connect emotions to physical sensations for deeper self-awareness.",
+    'parts_work': "Work with different parts of yourself to understand your inner world."
   };
   
   return messages[step] || '';

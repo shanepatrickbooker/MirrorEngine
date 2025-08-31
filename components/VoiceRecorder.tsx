@@ -70,7 +70,6 @@ export default function VoiceRecorder({
         );
         return granted === PermissionsAndroid.RESULTS.GRANTED;
       } catch (err) {
-        console.warn(err);
         return false;
       }
     }
@@ -80,12 +79,9 @@ export default function VoiceRecorder({
   const handlePress = async () => {
     try {
       if (isRecording) {
-        console.log('Stopping voice recording via parent...');
         // Let the parent handle the stop recording logic
         onStopRecording();
       } else {
-        console.log('Starting voice recording...');
-        
         // Request permission first
         const hasPermission = await requestMicrophonePermission();
         if (!hasPermission) {
@@ -100,11 +96,9 @@ export default function VoiceRecorder({
 
         // Start recording
         const path = await audioRecorder.startRecording((duration) => {
-          console.log('Recording duration update:', duration);
           // You can add duration update logic here if needed
         });
         
-        console.log('Voice recording started:', path);
         onStartRecording();
       }
     } catch (error) {

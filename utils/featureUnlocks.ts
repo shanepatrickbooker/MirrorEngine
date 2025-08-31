@@ -16,6 +16,12 @@ interface Feature {
   description: string;
   criteria: UnlockCriteria;
   settingKey: 'motifViewUnlocked' | 'resonanceModeUnlocked' | 'deeperInsightsUnlocked';
+  unlockExplanation: {
+    title: string;
+    content: string;
+    icon: string;
+    tips: string[];
+  };
 }
 
 // Define progressive features for enhanced mental wellness tracking
@@ -28,7 +34,17 @@ export const PROGRESSIVE_FEATURES: Feature[] = [
       minEntries: 2,
       minReflectionDepth: 20
     },
-    settingKey: 'motifViewUnlocked'
+    settingKey: 'motifViewUnlocked',
+    unlockExplanation: {
+      title: 'Pattern View Unlocked!',
+      content: 'You\'ve been reflecting deeply enough to see patterns emerging in your emotional landscape. This feature helps you identify recurring themes and understand how your emotions connect over time.',
+      icon: '🔍',
+      tips: [
+        'Look for themes that appear across multiple check-ins',
+        'Notice how patterns change as you grow',
+        'Remember: patterns are insights, not judgments'
+      ]
+    }
   },
   {
     id: 'connection-insights',
@@ -39,7 +55,17 @@ export const PROGRESSIVE_FEATURES: Feature[] = [
       minConsistentDays: 3,
       minGrowthScore: 30
     },
-    settingKey: 'resonanceModeUnlocked'
+    settingKey: 'resonanceModeUnlocked',
+    unlockExplanation: {
+      title: 'Connection Insights Available!',
+      content: 'Your consistent practice has revealed deeper connections in your emotional world. This feature helps you understand how different experiences and emotions relate to each other.',
+      icon: '🌐',
+      tips: [
+        'Explore how past experiences influence present feelings',
+        'Notice the web of connections in your emotional landscape',
+        'Trust your growing self-awareness'
+      ]
+    }
   },
   {
     id: 'advanced-analysis',
@@ -50,7 +76,17 @@ export const PROGRESSIVE_FEATURES: Feature[] = [
       minGrowthScore: 40,
       minReflectionDepth: 30
     },
-    settingKey: 'deeperInsightsUnlocked'
+    settingKey: 'deeperInsightsUnlocked',
+    unlockExplanation: {
+      title: 'Advanced Analysis Unlocked!',
+      content: 'Your dedicated practice has created a rich foundation for deeper understanding. This feature provides personalized insights based on your unique emotional patterns and growth journey.',
+      icon: '🧠',
+      tips: [
+        'These insights are tailored specifically to your journey',
+        'The more you practice, the more personalized they become',
+        'Celebrate your commitment to self-understanding'
+      ]
+    }
   }
 ];
 
@@ -180,4 +216,14 @@ export function getUnlockProgress(feature: Feature, stats: {
   }
   
   return criteriaCount > 0 ? Math.round(progress / criteriaCount) : 0;
+}
+
+export function getFeatureUnlockExplanation(featureId: string): {
+  title: string;
+  content: string;
+  icon: string;
+  tips: string[];
+} | null {
+  const feature = PROGRESSIVE_FEATURES.find(f => f.id === featureId);
+  return feature ? feature.unlockExplanation : null;
 }

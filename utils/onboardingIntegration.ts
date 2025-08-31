@@ -51,7 +51,6 @@ export async function getOnboardingSelections(): Promise<OnboardingSelections | 
     }
     return null;
   } catch (error) {
-    console.log('Error getting onboarding selections:', error);
     return null;
   }
 }
@@ -97,7 +96,6 @@ export async function shouldShowDiscoveryHints(): Promise<boolean> {
     }
     return false;
   } catch (error) {
-    console.log('Error checking discovery hints timing:', error);
     return false;
   }
 }
@@ -112,7 +110,6 @@ export async function shouldShowHelpButtons(): Promise<boolean> {
     }
     return false;
   } catch (error) {
-    console.log('Error checking help buttons timing:', error);
     return false;
   }
 }
@@ -126,7 +123,6 @@ export async function getOnboardingCompletionDate(): Promise<string | null> {
     }
     return null;
   } catch (error) {
-    console.log('Error getting onboarding completion date:', error);
     return null;
   }
 } 

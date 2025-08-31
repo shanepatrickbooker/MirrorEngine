@@ -318,8 +318,6 @@ function generateCheckin(date: Date, index: number) {
 }
 
 async function generateLoadTestData() {
-  console.log('🚀 Starting load test data generation...');
-  
   // Generate data for the last 90 days
   const endDate = new Date();
   const startDate = new Date(endDate.getTime() - (90 * 24 * 60 * 60 * 1000));
@@ -390,12 +388,6 @@ async function generateLoadTestData() {
     }
   ];
   
-  console.log(`📊 Generated ${checkins.length} check-ins`);
-  console.log(`🗺️ Generated ${bodyMaps.length} body maps`);
-  console.log(`🎤 Generated ${voiceRecordings.length} voice recordings`);
-  console.log(`🎭 Generated ${userParts.length} parts`);
-  console.log(`🔥 Current streak: ${streakData.currentStreak} days`);
-  
   // Save data to AsyncStorage
   try {
     await AsyncStorage.setItem(CHECKINS_KEY, JSON.stringify(checkins));
@@ -409,39 +401,6 @@ async function generateLoadTestData() {
       await AsyncStorage.setItem('@OWNLY:voiceRecordings', JSON.stringify(voiceRecordings));
     }
     
-    console.log('✅ Load test data saved successfully!');
-    console.log('\n📈 Data Summary:');
-    console.log(`- Total check-ins: ${checkins.length}`);
-    console.log(`- Date range: ${startDate.toDateString()} to ${endDate.toDateString()}`);
-    console.log(`- Average check-ins per day: ${(checkins.length / 90).toFixed(1)}`);
-    console.log(`- Body maps: ${bodyMaps.length} (${((bodyMaps.length / checkins.length) * 100).toFixed(1)}%)`);
-    console.log(`- Voice entries: ${voiceRecordings.length} (${((voiceRecordings.length / checkins.length) * 100).toFixed(1)}%)`);
-    console.log(`- Parts work: ${checkins.filter(c => c.partId).length} (${((checkins.filter(c => c.partId).length / checkins.length) * 100).toFixed(1)}%)`);
-    console.log(`- Rest mode entries: ${checkins.filter(c => c.restMode).length} (${((checkins.filter(c => c.restMode).length / checkins.length) * 100).toFixed(1)}%)`);
-    
-    // Mood distribution
-    const moodCounts: Record<string, number> = {};
-    checkins.forEach(c => {
-      moodCounts[c.mood] = (moodCounts[c.mood] || 0) + 1;
-    });
-    console.log('\n😊 Mood Distribution:');
-    Object.entries(moodCounts).forEach(([mood, count]) => {
-      console.log(`- ${mood}: ${count} (${((count / checkins.length) * 100).toFixed(1)}%)`);
-    });
-    
-    console.log('\n🎯 Features to test:');
-    console.log('- Insights and patterns (should now show rich data)');
-    console.log('- Body mapping history and statistics');
-    console.log('- Parts work tracking and history');
-    console.log('- Voice recording playback and transcription');
-    console.log('- Streak tracking and milestones');
-    console.log('- Rest mode functionality');
-    console.log('- Quarterly review data');
-    console.log('- Growth garden visualization');
-    console.log('- Mood rhythm analysis');
-    console.log('- Connection insights');
-    console.log('- Advanced analytics');
-    
     return {
       checkins: checkins.length,
       bodyMaps: bodyMaps.length,
@@ -451,7 +410,7 @@ async function generateLoadTestData() {
     };
     
   } catch (error) {
-    console.error('❌ Error saving load test data:', error);
+    console.error('Error saving test data:', error);
     throw error;
   }
 }
